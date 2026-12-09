@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- ✏️ Judul di tab browser -->
+    <title>Surat untuk Sayang</title>
+    <meta name="description" content="Ada surat untukmu.">
+    <meta property="og:title" content="Surat untuk Sayang">
+    <meta name="theme-color" content="#1f1b18">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <noscript><style>.intro{display:none}.page{visibility:visible}.card-words,.ending-links{opacity:1;clip-path:none}.ending-links{display:flex}.sheet .hl{--hl:100%}.game-head,#replay-game,#replay-game+span{display:none}</style></noscript>
+
+    <!-- Library animasi (disimpan di js/lib/, jadi tetap jalan tanpa internet). Urutannya jangan diubah. -->
+    <script src="js/lib/gsap.min.js" defer></script>
+    <script src="js/lib/ScrollTrigger.min.js" defer></script>
+    <script src="js/lib/SplitText.min.js" defer></script>
+    <script src="js/lib/lenis.min.js" defer></script>
+    <script src="js/lib/motion.js" defer></script>
+    <script src="js/script.js" defer></script>
+</head>
+<body>
+    <!--
+        Cara mengganti isi kartu: cari tanda ✏️ di file ini.
+        Semua teks yang tampil ada langsung di sini, tinggal diganti.
+    -->
+
+    <!-- Gambar-gambar yang dipakai berulang (segel lilin, lipatan amplop, kelopak, pulpen, api lilin) -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+        <defs>
+            <path id="heart-shape" d="M50 91C46 88 7 63 7 34 7 17 19 7 33 7c8 0 14 4 17 11 3-7 9-11 17-11 14 0 26 10 26 27 0 29-39 54-43 57z"/>
+
+            <!-- Segel lilin berbentuk hati -->
+            <radialGradient id="wax-base" cx="36%" cy="30%" r="80%">
+                <stop offset="0" stop-color="#b52a31"/>
+                <stop offset=".55" stop-color="#8a161d"/>
+                <stop offset="1" stop-color="#5a0b11"/>
+            </radialGradient>
+            <radialGradient id="wax-press" cx="55%" cy="65%" r="75%">
+                <stop offset="0" stop-color="#9a1f26"/>
+                <stop offset="1" stop-color="#6d1117"/>
+            </radialGradient>
+            <filter id="wax-edge" x="-15%" y="-15%" width="130%" height="130%">
+                <feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="11"/>
+                <feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+            <symbol id="seal-art" viewBox="0 0 100 100" overflow="visible">
+                <g filter="url(#wax-edge)"><use href="#heart-shape" fill="url(#wax-base)"/></g>
+                <g transform="translate(50 50) scale(.64) translate(-50 -50)">
+                    <use href="#heart-shape" fill="url(#wax-press)"/>
+                    <use href="#heart-shape" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="2.6" transform="translate(.9 1.3)"/>
+                    <use href="#heart-shape" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="2.4" transform="translate(-.8 -1)"/>
+                </g>
+                <ellipse cx="33" cy="27" rx="12" ry="5.5" fill="#fff" opacity=".14" transform="rotate(-35 33 27)"/>
+            </symbol>
+            <clipPath id="seal-clip-l" clipPathUnits="userSpaceOnUse"><path d="M-10-10H51L47 16 54 31 46 46 53 61 47 75 52 89 50 110H-10z"/></clipPath>
+            <clipPath id="seal-clip-r" clipPathUnits="userSpaceOnUse"><path d="M110-10H51L47 16 54 31 46 46 53 61 47 75 52 89 50 110H110z"/></clipPath>
+
+            <!-- Lipatan amplop -->
+            <clipPath id="env-clip"><rect width="290" height="200" rx="5"/></clipPath>
+            <clipPath id="flap-clip"><rect width="290" height="140" rx="5"/></clipPath>
+            <clipPath id="flap-clip-in"><rect y="-24" width="290" height="140" rx="5"/></clipPath>
+            <linearGradient id="fold-side" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#efe6d5"/>
+                <stop offset="1" stop-color="#e2d6c1"/>
+            </linearGradient>
+            <linearGradient id="fold-side-r" x1="1" y1="0" x2="0" y2="0">
+                <stop offset="0" stop-color="#ece2d0"/>
+                <stop offset="1" stop-color="#dfd2bc"/>
+            </linearGradient>
+            <linearGradient id="fold-bottom" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0" stop-color="#e9dfcc"/>
+                <stop offset="1" stop-color="#ddd0b9"/>
+            </linearGradient>
+            <linearGradient id="flap-out" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f1e8d8"/>
+                <stop offset="1" stop-color="#e4d8c3"/>
+            </linearGradient>
+
+            <!-- Benda-benda di meja: kelopak mawar & pulpen -->
+            <radialGradient id="petal-fill" cx="35%" cy="32%" r="80%">
+                <stop offset="0" stop-color="#e2576b"/>
+                <stop offset=".6" stop-color="#b42a40"/>
+                <stop offset="1" stop-color="#7e1527"/>
+            </radialGradient>
+            <symbol id="petal" viewBox="-12 -12 24 24" overflow="visible">
+                <path d="M0-11C7-10 11-3 9 4 7 10-1 12-6 9-11 5-10-5 0-11Z" fill="url(#petal-fill)"/>
+                <path d="M-3-6C0-3 1 1 0 6" fill="none" stroke="#5e0d1c" stroke-opacity=".35" stroke-width="1"/>
+            </symbol>
+            <linearGradient id="pen-body" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#3a4559"/>
+                <stop offset=".45" stop-color="#1c2332"/>
+                <stop offset="1" stop-color="#0f141e"/>
+            </linearGradient>
+            <linearGradient id="pen-gold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f3d58e"/>
+                <stop offset="1" stop-color="#a87b2e"/>
+            </linearGradient>
+
+            <!-- Api lilin -->
+            <linearGradient id="flame-fill" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0" stop-color="#e8622b"/>
+                <stop offset=".6" stop-color="#f5a83c"/>
+                <stop offset="1" stop-color="#ffe3a1"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- ================================================================
+         1. AMPLOP (halaman pembuka)
+         ================================================================ -->
+    <div class="intro" id="intro">
+        <!-- Lampu-lampu kecil yang tergantung di atas -->
+        <div class="lights" aria-hidden="true">
+            <svg class="lights-wire" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M-10 30Q250 190 500 50Q750 190 1010 30"/></svg>
+            <span class="bulb" style="left: 5.23%; top: 32.04%; --tilt: -8deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 15.02%; top: 50.19%; --tilt: 5deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 24.75%; top: 57.5%; --tilt: -3deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 34.4%; top: 53.98%; --tilt: 9deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 43.99%; top: 39.64%; --tilt: -6deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 56.01%; top: 39.64%; --tilt: 5deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 65.6%; top: 53.98%; --tilt: -3deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 75.25%; top: 57.5%; --tilt: 9deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 84.98%; top: 50.19%; --tilt: -6deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+            <span class="bulb" style="left: 94.77%; top: 32.04%; --tilt: -8deg"><i class="bulb-glow"></i><i class="bulb-cap"></i><i class="bulb-glass"></i></span>
+        </div>
+
+        <div class="intro-stage">
+            <!-- Benda-benda di meja sekitar amplop: foto, pulpen, kelopak mawar -->
+            <div class="still" aria-hidden="true">
+                <!-- ✏️ Foto yang tergeletak di meja -->
+                <figure class="print still-photo" style="--r: -14deg">
+                    <div class="print-img" style="--ratio: 4 / 5"><img src="foto/foto-1.svg" alt="" decoding="async"></div>
+                </figure>
+                <svg class="still-pen" viewBox="0 0 300 26">
+                    <path d="M8 13L34 6H262Q272 6 272 13 272 20 262 20H34Z" fill="url(#pen-body)"/>
+                    <path d="M8 13L34 6V20Z" fill="#c9ccd2"/>
+                    <path d="M2 13L9 11.2V14.8Z" fill="#3a3f48"/>
+                    <rect x="236" y="5" width="36" height="16" rx="3" fill="url(#pen-gold)"/>
+                    <path d="M186 4H248Q252 4 252 7V8H190Q186 8 186 6Z" fill="url(#pen-gold)"/>
+                    <path d="M40 8.5H230" stroke="#fff" stroke-opacity=".18" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <svg class="petal" viewBox="-12 -12 24 24" style="left: -13%; top: 90%; width: 7%; rotate: 30deg"><use href="#petal"/></svg>
+                <svg class="petal" viewBox="-12 -12 24 24" style="left: -5%; top: 103%; width: 5.2%; rotate: -40deg"><use href="#petal"/></svg>
+                <svg class="petal" viewBox="-12 -12 24 24" style="left: 95%; top: -15%; width: 6.5%; rotate: 60deg"><use href="#petal"/></svg>
+                <svg class="petal" viewBox="-12 -12 24 24" style="left: 102%; top: -4%; width: 5%; rotate: -15deg"><use href="#petal"/></svg>
+                <svg class="petal" viewBox="-12 -12 24 24" style="left: 79%; top: 108%; width: 6%; rotate: 130deg"><use href="#petal"/></svg>
+                <svg class="petal" viewBox="-12 -12 24 24" style="left: 13%; top: -17%; width: 5%; rotate: -70deg"><use href="#petal"/></svg>
+            </div>
+
+            <span class="stage-shadow" aria-hidden="true"></span>
+            <div class="env-float">
+                <div class="env-tilt">
+                    <button type="button" class="envelope" id="envelope" aria-label="Buka amplop">
+                        <span class="env-back"></span>
+                        <!-- ✏️ Sapaan yang mengintip dari dalam amplop (samakan dengan sapaan di surat) -->
+                        <span class="env-letter"><span class="env-letter-text">Kepada Modyaaaa,</span></span>
+                        <span class="env-front">
+                            <svg viewBox="0 0 290 200" preserveAspectRatio="none">
+                                <g clip-path="url(#env-clip)">
+                                    <path d="M0 0L151 112 0 200Z" fill="url(#fold-side)"/>
+                                    <path d="M290 0L139 112 290 200Z" fill="url(#fold-side-r)"/>
+                                    <path d="M0 0L151 112M290 0L139 112" fill="none" stroke="#5a4630" stroke-opacity=".14" stroke-width="1"/>
+                                    <path d="M0 200L145 92 290 200Z" fill="url(#fold-bottom)"/>
+                                    <path d="M0 200L145 92 290 200" fill="none" stroke="#5a4630" stroke-opacity=".22" stroke-width="1.2"/>
+                                </g>
+                            </svg>
+                        </span>
+                        <span class="env-flap">
+                            <svg class="flap-face flap-face--out" viewBox="0 0 290 116" preserveAspectRatio="none">
+                                <path clip-path="url(#flap-clip)" d="M0 0H290L145 114Z" fill="url(#flap-out)"/>
+                                <path d="M0 0L145 114 290 0" fill="none" stroke="#5a4630" stroke-opacity=".2" stroke-width="1.2"/>
+                            </svg>
+                            <svg class="flap-face flap-face--in" viewBox="0 0 290 116" preserveAspectRatio="none">
+                                <path clip-path="url(#flap-clip-in)" d="M0 116H290L145 2Z" fill="#6c1a21"/>
+                            </svg>
+                        </span>
+                        <span class="seal">
+                            <!-- Segel utuh, dua belahannya, retakan, dan remah lilin -->
+                            <span class="seal-whole">
+                                <svg viewBox="0 0 100 100" overflow="visible"><use href="#seal-art" width="100" height="100"/></svg>
+                            </span>
+                            <span class="seal-half seal-half--l">
+                                <svg viewBox="0 0 100 100" overflow="visible"><g clip-path="url(#seal-clip-l)"><use href="#seal-art" width="100" height="100"/></g></svg>
+                            </span>
+                            <span class="seal-half seal-half--r">
+                                <svg viewBox="0 0 100 100" overflow="visible"><g clip-path="url(#seal-clip-r)"><use href="#seal-art" width="100" height="100"/></g></svg>
+                            </span>
+                            <svg class="seal-crack" viewBox="0 0 100 100"><path pathLength="1" d="M51 8 47 16 54 31 46 46 53 61 47 75 52 89"/></svg>
+                            <span class="crumbs"></span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="page" id="page">
+        <!-- ================================================================
+             2. SURAT
+             Setiap paragraf dibungkus <div class="para">. Atribut data-write
+             membuat teksnya "ditulis" baris demi baris, jadi jangan dihapus.
+             ================================================================ -->
+        <section class="spot spot--letter" id="surat" aria-label="Surat">
+            <article class="sheet">
+                <!-- ✏️ Foto kecil yang ditempel di pojok surat -->
+                <figure class="print print--letter" style="--r: 4deg">
+                    <span class="tape"></span>
+                    <div class="print-img" style="--ratio: 4 / 5">
+                        <img src="foto/foto-5.svg" alt="Hari-hari sederhana" decoding="async">
+                    </div>
+                </figure>
+
+                <!-- ✏️ Tanggal & sapaan -->
+                <p class="sheet-date">13 Desember 2026</p>
+                <h1 class="sheet-greeting" data-write>Kepada Modyaaaa,</h1>
+
+                <!-- ✏️ Paragraf 1: ucapan utama (diberi stabilo kuning, topi pesta, confetti, dan balon) -->
+                <div class="para">
+                    <p data-write data-highlight><mark class="hl">SELAMAT ULANG TAHUUNNNNN!!!!!!!!!!!!</mark><span class="cheer" aria-hidden="true"><svg viewBox="-2 -18 36 42"><path class="ink-blue" pathLength="1" d="M1 2L8 0M1-3L7-8M2 7L8 9"/><path class="ink-red" pathLength="1" d="M23-17C17.5-17 15-12 15-8 15-2 19.5 2 23 2 26.5 2 31-2 31-8 31-12 28.5-17 23-17Z"/><path class="ink-red" pathLength="1" d="M22 2L23 4.5 24 2"/><path class="ink-blue" pathLength="1" d="M23 4.5C21 8 26 10 23 14 21 17 24 19 23 22"/></svg></span></p>
+
+                    <!-- Topi pesta -->
+                    <svg class="party party--hat" viewBox="0 0 40 44" aria-hidden="true">
+                        <path class="ink-red" pathLength="1" d="M9 40L21 6 33 40"/>
+                        <path class="ink-red" pathLength="1" d="M9 40C15 44 27 44 33 40"/>
+                        <path class="ink-blue" pathLength="1" d="M12.5 30L28.5 24.5M16 19.5L25.5 16"/>
+                        <path class="ink-yellow" pathLength="1" d="M21 6m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0"/>
+                    </svg>
+
+                    <!-- Confetti coretan pulpen di atas ucapan -->
+                    <svg class="party party--bit" viewBox="0 0 20 20" style="left: 17%; rotate: -10deg" aria-hidden="true">
+                        <path class="ink-blue" pathLength="1" d="M4 14L14 6"/>
+                    </svg>
+                    <svg class="party party--bit" viewBox="0 0 20 20" style="left: 29%; rotate: 0deg" aria-hidden="true">
+                        <path class="ink-red" pathLength="1" d="M10 5a5 5 0 1 0 .01 0"/>
+                    </svg>
+                    <svg class="party party--bit" viewBox="0 0 20 20" style="left: 41%; rotate: 8deg" aria-hidden="true">
+                        <path class="ink-green" pathLength="1" d="M2 12C5 4 8 16 11 8S17 10 18 6"/>
+                    </svg>
+                    <svg class="party party--bit" viewBox="0 0 20 20" style="left: 53%; rotate: 0deg" aria-hidden="true">
+                        <path class="ink-yellow" pathLength="1" d="M5 6L15 12"/>
+                    </svg>
+                    <svg class="party party--bit" viewBox="0 0 20 20" style="left: 64%; rotate: 12deg" aria-hidden="true">
+                        <path class="ink-red" pathLength="1" d="M10 3L11.8 8.2 17 8.4 12.8 11.6 14.4 16.8 10 13.6 5.6 16.8 7.2 11.6 3 8.4 8.2 8.2Z"/>
+                    </svg>
+                </div>
+
+                <!-- ✏️ Paragraf 2 (dengan coretan stik game di pinggir kertas) -->
+                <div class="para">
+                    <p data-write>Makasihhh selama ini udah selalu nemenin aku, selalu luangin waktunya buaat aku, selalu bareng sama aku, sering mabar bareng, makasih yaaa. Aku selalu seneng setiap kali bisa berinteraksi sama kamu, dari pertama kali kita kenal sampe sekarang, rasanya perasaan seneng itu ngga pernah berubah, aku selalu excited sama kamu setiap ngobrol di telfon, discord, apalagii secara langsung.</p>
+                    <svg class="margin-doodle margin-doodle--stik" viewBox="0 0 40 40" aria-hidden="true">
+                        <path pathLength="1" d="M9 15C5 15 3 21 4 26 5 30 9 31 11 28L13 25H27L29 28C31 31 35 30 36 26 37 21 35 15 31 15Z"/>
+                        <path pathLength="1" d="M10 19V23M8 21H12"/>
+                        <path pathLength="1" d="M27 20.5h.1M30.5 22.5h.1"/>
+                    </svg>
+                </div>
+
+                <!-- ✏️ Paragraf 3 -->
+                <div class="para">
+                    <p data-write>Aku minta maaf juga selama ini terkadang bikin mu kesel, marah, atau kecewa. Aku bener-bener minta maaf sama menyesal atas sikapku yang kayak gitu. Aku janji bakal berusaha menjadi seseorang yang bisa kamu percaya dan andalkan kapanpun kamu membutuhkan aku.</p>
+                </div>
+
+                <!-- ✏️ Paragraf 4 (dengan coretan bintang di pinggir kertas) -->
+                <div class="para">
+                    <p data-write>Aku nggak berharap kamu harus berubah menjadi seseorang yang berbeda di tahun ini, karena menurut aku kamu udah perfect just the way you are. Aku cuma berharap kamu selalu bahagia sama selalu mendapatkan hal-hal yang kamu pengen, dan pastinya aku berharap kita selalu bersama kedepannya.</p>
+                    <svg class="margin-doodle margin-doodle--bintang" viewBox="0 0 40 40" aria-hidden="true">
+                        <path pathLength="1" d="M20 5L23.5 15.5 34 15.8 25.6 22.2 28.6 32.5 20 26.4 11.4 32.5 14.4 22.2 6 15.8 16.5 15.5Z"/>
+                    </svg>
+                </div>
+
+                <!-- ✏️ Paragraf 5 (dengan coretan wajah senyum di pinggir kertas) -->
+                <div class="para">
+                    <p data-write>Oiyaaa maaf hadiahnya aku cuma bisa ngasi itu ajaa, semoga kamu seneng yaaa❤️❤️❤️❤️</p>
+                    <svg class="margin-doodle margin-doodle--senyum" viewBox="0 0 40 40" aria-hidden="true">
+                        <path pathLength="1" d="M20 6C28 6 34 12 34 20S28 34 20 34 6 28 6 20 12 6 20 6"/>
+                        <path pathLength="1" d="M15 16V18M25 16V18"/>
+                        <path pathLength="1" d="M13 23C16 28 24 28 27 23"/>
+                    </svg>
+                </div>
+
+                <!-- ✏️ Penutup surat (hati kecil di sebelahnya digambar otomatis) -->
+                <div class="sheet-sign">
+                    <p data-write>dari Odeeee Anggaaaaaa</p>
+                    <svg class="doodle" viewBox="0 0 120 100" aria-hidden="true">
+                        <path pathLength="1" d="M60 88C20 60 8 38 22 22 34 8 54 14 60 30 66 14 88 6 100 22 114 40 96 62 60 88 56 91 49 86 44 80"/>
+                    </svg>
+                </div>
+            </article>
+        </section>
+
+        <!-- ================================================================
+             3. GALERI FOTO
+             Ganti foto: taruh file foto di folder foto/, lalu ubah src-nya
+             (misalnya foto/kita-1.jpg). --ratio = perbandingan lebar / tinggi
+             bingkainya, --r = kemiringan foto. Kalau jumlah foto berubah,
+             ubah juga tulisan "06 foto".
+             ================================================================ -->
+        <section class="spot spot--photos" id="foto" aria-label="Photo Photo Sigma Kita">
+            <header class="photos-head">
+                <h2 class="photos-title">
+                    <!-- ✏️ Judul galeri -->
+                    <span data-write>Photo Photo Sigma</span>
+                    <svg class="scribble" viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true">
+                        <path pathLength="1" d="M4 15C60 7 120 19 180 11S260 7 296 13"/>
+                        <path pathLength="1" d="M24 21C94 16 200 23 280 18"/>
+                    </svg>
+                </h2>
+                <!-- <span class="photos-count">06 foto</span> -->
+            </header>
+
+            <!-- ✏️ Foto-foto (alt = keterangan foto untuk pembaca layar) -->
+            <div class="pile">
+                <figure class="print" style="--r: -3.5deg">
+                    <span class="tape tape--l"></span>
+                    <div class="print-img" style="--ratio: 4 / 5">
+                        <img src="foto/foto-1.svg" alt="Kencan pertama kita" loading="lazy" decoding="async">
+                    </div>
+                </figure>
+                <figure class="print" style="--r: 2.5deg">
+                    <div class="print-img" style="--ratio: 1 / 1">
+                        <img src="foto/foto-2.svg" alt="Senyum favoritku" loading="lazy" decoding="async">
+                    </div>
+                </figure>
+                <figure class="print" style="--r: -1.5deg">
+                    <span class="tape tape--l"></span>
+                    <div class="print-img" style="--ratio: 3 / 4">
+                        <img src="foto/foto-3.svg" alt="Jalan-jalan berdua" loading="lazy" decoding="async">
+                    </div>
+                </figure>
+                <figure class="print" style="--r: 4deg">
+                    <span class="tape tape--r"></span>
+                    <div class="print-img" style="--ratio: 4 / 3">
+                        <img src="foto/foto-4.svg" alt="Tawa yang tak terlupakan" loading="lazy" decoding="async">
+                    </div>
+                </figure>
+                <figure class="print" style="--r: -2.5deg">
+                    <div class="print-img" style="--ratio: 4 / 5">
+                        <img src="foto/foto-5.svg" alt="Hari-hari sederhana" loading="lazy" decoding="async">
+                    </div>
+                </figure>
+                <figure class="print" style="--r: 1.5deg">
+                    <span class="tape tape--r"></span>
+                    <div class="print-img" style="--ratio: 5 / 6">
+                        <img src="foto/foto-6.svg" alt="Dan masih banyak lagi..." loading="lazy" decoding="async">
+                    </div>
+                </figure>
+            </div>
+        </section>
+
+        
+        <!-- ================================================================
+             5. KARTU KUE: minigame "susun kue", lalu tiup lilinnya
+             Lapisan kuenya dibuat oleh js/script.js.
+             ================================================================ -->
+        <section class="spot spot--ending" id="penutup" aria-label="Penutup">
+            <div class="card">
+                <div class="game-head">
+                    <p class="game-title" id="game-title" aria-live="polite">susun kuenya dulu</p>
+                    <p class="game-help" id="game-help">ketuk saat lapisannya pas · 1/3</p>
+                </div>
+
+                <button type="button" class="cake" id="cake" aria-label="Taruh lapisan kuenya" aria-pressed="false" data-phase="idle">
+                    <svg viewBox="0 0 240 250" aria-hidden="true">
+                        <path class="plate" d="M8 233C54 246 186 246 232 233" fill="none" stroke="#232a3a" stroke-width="2.2" stroke-linecap="round"/>
+                        <g id="cake-layers" stroke-linecap="round" stroke-linejoin="round"></g>
+                        <g class="candle" id="cake-candle">
+                            <g fill="none" stroke="#232a3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M114 56L115 97H125L126 56Z" fill="#fbf8f1"/>
+                                <path d="M115 66L125 60M115 76L125 70M115 86L125 80" stroke="#b3262d" stroke-width="1.8"/>
+                                <path class="wick" d="M120 56C119 52 121 50 120 46"/>
+                            </g>
+                            <!-- Cahaya lilin: lingkaran tipis bertumpuk (gradien radial SVG bikin tersendat saat pertama digambar) -->
+                            <g class="flame-glow" fill="#ffd58a">
+                                <circle cx="120" cy="32" r="26" fill-opacity=".14"/>
+                                <circle cx="120" cy="32" r="18" fill-opacity=".18"/>
+                                <circle cx="120" cy="32" r="11" fill-opacity=".22"/>
+                            </g>
+                            <g class="flame" transform="translate(120 44)">
+                                <path d="M0-28C6-17 10-10 10-4A10 10 0 0 1-10-4C-10-10-6-17 0-28Z" fill="url(#flame-fill)"/>
+                                <path d="M0-14C2.5-9 4-6 4-3A4 4 0 0 1-4-3C-4-6-2.5-9 0-14Z" fill="#fff4d2"/>
+                            </g>
+                            <path class="smoke" pathLength="1" d="M120 42C112 32 128 24 118 14S124 0 116-10" fill="none" stroke="#8b8f98" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                </button>
+
+                <p class="cake-hint" id="cake-hint">
+                    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 36C18 26 22 14 20 4M13 11L20 3 27 11"/></svg>
+                    tiup lilinnya!!!!
+                </p>
+                <!-- ✏️ Kalimat terakhir yang muncul setelah lilin ditiup -->
+                <p class="card-words" id="card-words">Aku sayang kamu</p>
+            </div>
+
+            <nav class="ending-links" id="ending-links" aria-label="Pilihan">
+                <button type="button" class="link" id="replay-game">susun ulang kuenya</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="link" id="to-top">baca lagi dari awal</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="link" id="replay">tutup amplopnya</button>
+            </nav>
+        </section>
+    </main>
+
+    <!-- ✏️ Musik latar (opsional): taruh file lagu di folder musik/, sesuaikan nama
+         filenya di src, lalu hapus tanda komentar pembuka & penutup di sekitar dua baris ini.
+         Musiknya mulai pelan-pelan setelah amplop dibuka, dan ada tombol untuk mematikannya.
+    <audio id="bgm" src="musik/lagu.mp3" loop preload="auto"></audio>
+    <button type="button" class="music-btn" id="music-btn" hidden aria-pressed="false">musik: mati</button>
+    -->
+</body>
+</html>

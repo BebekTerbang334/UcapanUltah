@@ -1,0 +1,758 @@
+/* ==========================================================================
+   Kartu Ulang Tahun — surat di atas meja (versi HTML, CSS, JavaScript saja)
+   Dua font: --font-pen (Nanum Pen Script) untuk tulisan tangan,
+   --font-mono (IBM Plex Mono) untuk detail kecil. File font ada di folder fonts/.
+   Animasi ada di js/script.js.
+   ========================================================================== */
+
+/* ---------- Font (disimpan sendiri, jadi tetap jalan tanpa internet) ---------- */
+@font-face {
+    font-family: "Nanum Pen Script";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/nanum-pen-script-400.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/ibm-plex-mono-400.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("../fonts/ibm-plex-mono-500.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+:root {
+    --font-pen: "Nanum Pen Script", cursive;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* ---------- Bawaan Lenis (smooth scroll) ---------- */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent], .lenis [data-lenis-prevent-wheel], .lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical], .lenis [data-lenis-prevent-horizontal] { overscroll-behavior: contain; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+.lenis.lenis-autoToggle { transition-behavior: allow-discrete; transition-property: overflow; transition-duration: 1ms; }
+
+
+:root {
+    --desk-dark: #1f1b18;
+    --desk: #e5dfd4;
+    --paper: #fbf8f1;
+    --print: #fdfcf9;
+    --ink: #232a3a;
+    --ink-soft: #5d6372;
+    --red-pen: #b3262d;
+    --rule: rgba(84, 128, 186, .3);
+    --margin: rgba(205, 86, 86, .5);
+    --pen: var(--font-pen, cursive);
+    --mono: var(--font-mono, ui-monospace, monospace);
+    --shadow-paper:
+        0 1px 1px rgba(40, 30, 20, .08),
+        0 8px 18px -8px rgba(40, 30, 20, .32),
+        0 26px 40px -24px rgba(40, 30, 20, .28);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+    background: var(--desk-dark);
+    -webkit-text-size-adjust: 100%;
+    /* Ruang scrollbar selalu disiapkan, jadi layout tidak bergeser saat scroll dibuka */
+    scrollbar-gutter: stable;
+}
+
+html.is-locked, html.is-locked body { overflow: hidden; }
+
+body {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Butiran kertas yang sangat tipis di seluruh layar */
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+    opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection { background: rgba(179, 38, 45, .18); }
+
+img, svg { display: block; }
+button { font: inherit; color: inherit; }
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ==========================================================================
+   1. Amplop di atas meja gelap
+   ========================================================================== */
+
+.intro {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    padding: 16px;
+    /* Taplak hijau toska tua, dengan cahaya hangat dari lampu di atasnya */
+    background:
+        radial-gradient(ellipse 75% 40% at 50% 0%, rgba(255, 196, 120, .2), transparent 72%),
+        radial-gradient(ellipse 70% 60% at 50% 50%, #28494c 0%, #193336 55%, #0f2123 100%);
+}
+
+/* ---------- Lampu tumblr ---------- */
+.lights {
+    position: absolute;
+    left: -2%;
+    right: -2%;
+    top: 0;
+    height: clamp(90px, 19vh, 175px);
+    pointer-events: none;
+    will-change: transform;
+}
+
+.lights-wire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lights-wire path { fill: none; stroke: #0b1416; stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+.bulb {
+    position: absolute;
+    width: 9px;
+    height: 15px;
+    translate: -50% -2px;
+    rotate: var(--tilt, 0deg);
+    transform-origin: 50% 0;
+}
+
+.bulb i { position: absolute; display: block; }
+.bulb-cap { left: 1.5px; right: 1.5px; top: 0; height: 4px; border-radius: 1px; background: #26302f; }
+
+.bulb-glass {
+    left: 0;
+    right: 0;
+    top: 3px;
+    bottom: 0;
+    border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%;
+    background: radial-gradient(circle at 50% 35%, #fffbe9, #ffd98a 55%, #f2a944);
+    box-shadow: 0 0 6px 1px rgba(255, 210, 120, .8);
+}
+
+.bulb-glow {
+    left: 50%;
+    top: 60%;
+    width: 72px;
+    height: 72px;
+    margin: -36px 0 0 -36px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 205, 120, .42), rgba(255, 205, 120, .12) 50%, transparent);
+    will-change: opacity;
+}
+
+/* ---------- Benda-benda di meja (posisi dalam % ukuran amplop) ---------- */
+.still { position: absolute; inset: 0; z-index: 0; pointer-events: none; will-change: transform; }
+.still .still-photo { position: absolute; left: -42%; top: 40%; width: 30%; }
+
+.still-pen {
+    position: absolute;
+    right: -52%;
+    top: 74%;
+    width: 62%;
+    height: auto;
+    overflow: visible;
+    rotate: -24deg;
+    filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .45));
+}
+
+.petal { position: absolute; height: auto; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+
+/* Semua ukuran amplop mengikuti --w (ikut lebar DAN tinggi layar) */
+.intro-stage {
+    --w: min(440px, 84vw, 64svh);
+    --h: calc(var(--w) / 1.45);
+    position: relative;
+    width: var(--w);
+    height: var(--h);
+    opacity: 0;
+}
+
+.stage-shadow {
+    position: absolute;
+    left: 3%;
+    right: 3%;
+    bottom: -9%;
+    height: 22%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent);
+}
+
+.env-float, .env-tilt { position: absolute; inset: 0; }
+
+.envelope {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    perspective: 1100px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.envelope:focus-visible { outline: 2px solid rgba(255, 255, 255, .45); outline-offset: 12px; border-radius: 4px; }
+.envelope > span { position: absolute; display: block; }
+
+/* Bagian dalam amplop: kertas merah tua, lebih gelap di bagian atas */
+.env-back {
+    inset: 0;
+    z-index: 1;
+    /* Pinggiran warna kertas: lapisan merah tidak mengintip di tepi amplop */
+    border: 1.5px solid #e4d8c3;
+    border-radius: calc(var(--w) * 5 / 290);
+    background: linear-gradient(180deg, #4a1117 0%, #6c1a21 50%);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, .3), 0 24px 44px -18px rgba(0, 0, 0, .75);
+}
+
+/* Surat di dalam amplop: kertas bergaris yang sama dengan surat di halaman berikutnya */
+.envelope > .env-letter {
+    --l: calc(var(--w) * .06);
+    left: 6%;
+    right: 6%;
+    top: 6%;
+    bottom: 5%;
+    z-index: 3;
+    padding: calc(var(--l) * 1.4) calc(var(--w) * .06) 0 calc(var(--w) * .1);
+    text-align: left;
+    border-radius: 2px;
+    background:
+        linear-gradient(90deg, transparent calc(var(--w) * .075), var(--margin) 0 calc(var(--w) * .075 + 1px), transparent 0),
+        linear-gradient(180deg, transparent calc(var(--l) - 1px), var(--rule) 0) 0 calc(var(--l) * .4) / 100% var(--l),
+        var(--paper);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+}
+
+.env-letter-text {
+    display: block;
+    font-family: var(--pen);
+    font-size: calc(var(--w) * .072);
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ink);
+}
+
+.env-front { inset: 0; z-index: 4; pointer-events: none; }
+.env-front svg { width: 100%; height: 100%; }
+
+/* Tutup amplop (berputar 3D saat dibuka) */
+.env-flap {
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 58%;
+    z-index: 6;
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+}
+
+.flap-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+
+.flap-face--out { transform: translateZ(.1px); filter: drop-shadow(0 2px 2px rgba(60, 40, 20, .18)); }
+.flap-face--in { transform: rotateX(180deg) translateZ(.1px); }
+
+/* Tutup amplop disiapkan sebagai layer GPU sejak awal, supaya tidak tersendat saat mulai berputar */
+.env-flap, .flap-face { will-change: transform; }
+
+/* Segel lilin berbentuk hati */
+.seal {
+    left: calc(var(--w) * .39);
+    top: calc(var(--w) * .275);
+    width: calc(var(--w) * .22);
+    height: calc(var(--w) * .22);
+    z-index: 8;
+    /* will-change: digambar sekali sebagai layer GPU, jadi tidak tersendat saat mulai bergerak */
+    will-change: transform;
+}
+
+.seal-half {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)) drop-shadow(0 5px 6px rgba(0, 0, 0, .25));
+    will-change: transform;
+}
+
+/* Bayangan sudah dari dua potongan di bawahnya, jadi segel utuh tidak perlu bayangan sendiri */
+.seal-whole { position: absolute; inset: 0; z-index: 2; }
+
+.seal-half svg, .seal-whole svg { width: 100%; height: 100%; overflow: visible; }
+
+/* Disembunyikan sampai segel retak (ujung garis yang bulat tetap tampak sebagai titik) */
+.seal-crack { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; visibility: hidden; }
+.seal-crack path {
+    fill: none;
+    stroke: #2a0508;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+}
+
+.crumbs { position: absolute; left: 50%; top: 50%; }
+.crumb { position: absolute; border-radius: 40% 55% 45% 35%; background: #7a141a; }
+
+/* ==========================================================================
+   2. Di atas meja terang
+   ========================================================================== */
+
+.page {
+    position: relative;
+    z-index: 40;
+    visibility: hidden;
+    overflow-x: clip;
+    background: var(--desk);
+}
+
+.spot { position: relative; padding-inline: 16px; }
+.spot--letter { padding-block: clamp(96px, 14vh, 150px) clamp(80px, 12vh, 140px); }
+.spot--photos { padding-block: clamp(40px, 8vh, 100px); }
+.spot--note { padding-block: clamp(70px, 11vh, 130px) clamp(40px, 8vh, 80px); }
+.spot--ending { padding-block: clamp(70px, 12vh, 140px) clamp(90px, 14vh, 160px); }
+
+/* ---------- Foto cetak & selotip kertas ---------- */
+.print {
+    position: relative;
+    display: block;
+    margin: 0;
+    padding: clamp(6px, 1.2vw, 10px);
+    background: var(--print);
+    rotate: var(--r, 0deg);
+    box-shadow: var(--shadow-paper);
+}
+
+/* Kertas-kertas yang dianimasikan dijadikan layer GPU tetap. Tanpa ini, GSAP melepas
+   layer-nya di akhir animasi dan browser harus menggambar ulang seluruh kertas (tersendat). */
+.print, .sheet, .note-wrap, .card { will-change: transform; }
+
+.print-img {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--ratio, 4 / 5);
+    background: #d7d0c3;
+}
+
+.print-img img { width: 100%; height: 100%; object-fit: cover; }
+
+.tape {
+    position: absolute;
+    z-index: 2;
+    top: -11px;
+    left: 50%;
+    width: 42%;
+    max-width: 110px;
+    height: 22px;
+    translate: -50% 0;
+    rotate: -3deg;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(0, 0, 0, .04)), rgba(226, 214, 186, .82);
+    clip-path: polygon(2% 0, 98% 0, 100% 22%, 97% 45%, 100% 68%, 97% 100%, 3% 100%, 0 76%, 3% 52%, 0 28%);
+}
+
+.tape--l { top: -6px; left: -20px; width: 76px; translate: none; rotate: -36deg; }
+.tape--r { top: -6px; left: auto; right: -20px; width: 76px; translate: none; rotate: 38deg; }
+
+/* ---------- Surat: kertas binder bergaris ---------- */
+.sheet {
+    --line: 36px;
+    --gutter: clamp(50px, 10vw, 92px);
+    --rule-shift: -6px;
+    position: relative;
+    max-width: 660px;
+    margin: 0 auto;
+    padding: calc(var(--line) * 2) clamp(22px, 6vw, 60px) calc(var(--line) * 2) var(--gutter);
+    font-family: var(--pen);
+    font-size: 27px;
+    line-height: var(--line);
+    color: var(--ink);
+    rotate: -.6deg;
+    background:
+        linear-gradient(90deg, transparent calc(var(--gutter) - 18px), var(--margin) 0 calc(var(--gutter) - 16.5px), transparent 0),
+        linear-gradient(180deg, transparent calc(var(--line) - 1px), var(--rule) 0) 0 var(--rule-shift) / 100% var(--line),
+        var(--paper);
+    box-shadow: var(--shadow-paper);
+}
+
+.sheet p, .sheet h1 { margin: 0 0 var(--line); font: inherit; overflow-wrap: anywhere; }
+
+/* Tanggal ditulis tangan juga, dengan tinta yang lebih pudar */
+.sheet .sheet-date { font-size: .85em; letter-spacing: .02em; color: var(--ink-soft); }
+
+.sheet .sheet-greeting {
+    position: relative;
+    top: calc(var(--line) * .3);
+    font-size: 1.5em;
+    line-height: calc(var(--line) * 2);
+}
+
+.sheet > .print--letter {
+    position: absolute;
+    z-index: 2;
+    top: -72px;
+    right: -42px;
+    width: clamp(124px, 22vw, 168px);
+}
+
+/* Stabilo kuning di paragraf pertama (digoreskan setelah paragrafnya selesai ditulis).
+   Yang dianimasikan adalah --hl (seberapa jauh warnanya terisi), bukan ukuran background:
+   background berukuran 0 ternyata sangat berat digambar browser dan membuat animasi tersendat. */
+@property --hl {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+}
+
+.sheet .hl {
+    --hl: 0%;
+    padding: 0 .1em;
+    margin: 0 -.1em;
+    color: inherit;
+    background:
+        linear-gradient(100deg, rgba(255, 222, 89, .78), rgba(255, 210, 64, .62) var(--hl), transparent var(--hl))
+        0 85% / 100% 62% no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+/* Hiasan ucapan: topi pesta, confetti dari pulpen, balon kecil di ujung kalimat */
+.ink-blue { stroke: #2f55a4; }
+.ink-red { stroke: var(--red-pen); }
+.ink-green { stroke: #2f7d5a; }
+.ink-yellow { stroke: #e0a91a; }
+
+.party, .cheer svg {
+    overflow: visible;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.party path, .cheer path { stroke-dasharray: 1; stroke-dashoffset: 0; vector-effect: non-scaling-stroke; }
+.party { position: absolute; }
+.party--hat { left: -.5em; top: calc(var(--line) * -1.3); width: 1.55em; rotate: -18deg; }
+.party--bit { top: calc(var(--line) * -.78); width: .62em; }
+
+/* Lebarnya "dihapus" dengan margin negatif, jadi balon tidak pernah membuat baris baru */
+.cheer { position: relative; display: inline-block; width: 1.5em; height: 1em; margin-right: -1.5em; vertical-align: baseline; }
+.cheer svg { position: absolute; left: .18em; bottom: -.12em; width: 1.6em; height: auto; }
+
+/* Coretan kecil di pinggir kertas, di samping paragraf */
+.para { position: relative; }
+
+.margin-doodle {
+    position: absolute;
+    top: 2px;
+    left: calc(-1 * var(--gutter) + 6px);
+    width: clamp(26px, calc(var(--gutter) - 30px), 48px);
+    height: auto;
+    overflow: visible;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    rotate: -8deg;
+}
+
+.margin-doodle path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.margin-doodle--stik, .margin-doodle--senyum { stroke: #2f55a4; }
+.margin-doodle--bintang { stroke: var(--red-pen); rotate: 10deg; }
+
+.sheet-sign { position: relative; margin-top: var(--line); text-align: right; }
+.sheet-sign p { margin: 0; }
+.sheet-sign-name { font-size: 1.2em; }
+
+.doodle { position: absolute; left: 0; bottom: 2px; width: 62px; overflow: visible; rotate: -10deg; }
+.doodle path {
+    fill: none;
+    stroke: var(--red-pen);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+}
+
+/* ---------- Foto-foto di meja ---------- */
+.photos-head {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px 18px;
+    max-width: 1000px;
+    margin: 0 auto clamp(40px, 6vw, 64px);
+}
+
+.photos-title {
+    position: relative;
+    margin: 0;
+    font-family: var(--pen);
+    font-weight: 400;
+    font-size: clamp(2.6rem, 7vw, 4.2rem);
+    line-height: 1.1;
+    color: var(--ink);
+}
+
+.photos-title span { display: inline-block; }
+
+.scribble { position: absolute; left: -4px; top: calc(100% - 6px); width: min(420px, 70%); height: 20px; overflow: visible; }
+.scribble path {
+    fill: none;
+    stroke: var(--red-pen);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    vector-effect: non-scaling-stroke;
+}
+
+.photos-count { padding-bottom: .9em; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); }
+
+@media (max-width: 640px) {
+    .photos-head { gap: 18px; }
+    .photos-count { padding-bottom: 0; }
+}
+
+.pile { max-width: 1000px; margin: 0 auto; columns: 3 220px; column-gap: clamp(22px, 4vw, 56px); }
+.pile .print { margin: 0 0 clamp(30px, 5vw, 56px); break-inside: avoid; }
+.pile .print:nth-child(3n + 2) { margin-top: clamp(16px, 4vw, 44px); translate: 4% 0; }
+.pile .print:nth-child(4n + 3) { translate: -5% 0; }
+
+/* ---------- Catatan sobek ---------- */
+.note-wrap {
+    position: relative;
+    width: min(430px, 92%);
+    margin: 0 auto;
+    translate: 7% 0;
+    rotate: 1.8deg;
+    filter: drop-shadow(0 8px 10px rgba(40, 30, 20, .18));
+}
+
+.note {
+    --line: 32px;
+    padding: calc(var(--line) * 1.5) 28px calc(var(--line) * 1.6) 30px;
+    font-family: var(--pen);
+    font-size: 25px;
+    line-height: var(--line);
+    background:
+        linear-gradient(180deg, transparent calc(var(--line) - 1px), var(--rule) 0) 0 -5px / 100% var(--line),
+        var(--paper);
+}
+
+.note p { margin: 0; }
+.note-wrap > .tape { top: -12px; }
+
+/* ---------- Kartu kue ---------- */
+.card {
+    position: relative;
+    width: min(400px, 100%);
+    margin: 0 auto;
+    padding: 34px 26px 32px;
+    text-align: center;
+    background: var(--print);
+    rotate: -1.2deg;
+    box-shadow: var(--shadow-paper);
+}
+
+.cake {
+    display: block;
+    width: min(230px, 74%);
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.cake svg { width: 100%; height: auto; overflow: visible; }
+.smoke { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+
+/* Minigame susun kue */
+.game-head { margin: -6px 0 6px; }
+
+.game-title {
+    display: inline-block;
+    margin: 0;
+    padding: 0 .15em;
+    font-family: var(--pen);
+    font-size: 30px;
+    line-height: 1.15;
+    color: var(--ink);
+}
+
+.game-title.is-result { color: var(--red-pen); }
+
+.game-help {
+    margin: 2px 0 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+
+/* Lilin baru dipasang setelah kuenya jadi */
+.candle { visibility: hidden; }
+.cake-pop { font-family: var(--pen); font-size: 26px; fill: var(--red-pen); }
+
+.cake-hint {
+    visibility: hidden;
+    opacity: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin: 4px 0 0;
+    font-family: var(--pen);
+    font-size: 24px;
+    line-height: 1.2;
+    color: var(--ink-soft);
+}
+
+.cake-hint svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.card-words {
+    margin: 8px 0 0;
+    padding: 0 .2em .1em;
+    font-family: var(--pen);
+    font-size: clamp(2.4rem, 8vw, 3.2rem);
+    line-height: 1.15;
+    color: var(--ink);
+    clip-path: inset(-20% 100% -20% 0);
+}
+
+/* Tidak memakan tempat sebelum muncul, supaya kartu (dan permainannya) muat di layar
+   saat halaman di-scroll sampai bawah */
+.ending-links {
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 30px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ending-links.is-shown { display: flex; pointer-events: auto; }
+
+.link {
+    padding: 10px 2px;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.link:hover { color: var(--ink); }
+
+.music-btn {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 90;
+    padding: 9px 12px;
+    border: 1px solid rgba(35, 42, 58, .25);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink);
+    background: rgba(251, 248, 241, .94);
+    cursor: pointer;
+}
+
+.music-btn[hidden] { display: none; }
+
+.link:focus-visible, .cake:focus-visible, .music-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* ==========================================================================
+   Responsif
+   ========================================================================== */
+
+/* Layar sempit: foto surat tidak keluar dari layar */
+@media (max-width: 760px) {
+    .sheet > .print--letter { right: -6px; top: -64px; width: clamp(110px, 33vw, 150px); }
+}
+
+/* HP: benda-benda di meja dipindah ke atas & bawah amplop supaya tetap terlihat */
+@media (max-width: 640px) {
+    .still .still-photo { left: -4%; top: 116%; width: 34%; }
+    .still-pen { right: -16%; top: -50%; width: 70%; rotate: -16deg; }
+}
+
+/* HP */
+@media (max-width: 640px) {
+    .sheet { --line: 32px; --rule-shift: -6px; font-size: 24px; padding-top: calc(var(--line) * 3); rotate: -.4deg; }
+    .pile { columns: 2; column-gap: 16px; }
+    .pile .print:nth-child(3n + 2) { translate: 3% 0; }
+    .tape--l, .tape--r { width: 58px; }
+    .note { --line: 30px; font-size: 23px; padding-inline: 22px; }
+}
+
+/* HP: tiga tautan penutup disusun ke bawah supaya tidak terpotong di tengah */
+@media (max-width: 460px) {
+    .ending-links { flex-direction: column; gap: 0; }
+    .ending-links > span { display: none; }
+}
+
+/* HP kecil */
+@media (max-width: 380px) {
+    .sheet { --line: 30px; font-size: 22px; }
+}
+
+/* HP posisi landscape (layar pendek) */
+@media (max-height: 520px) and (orientation: landscape) {
+    .spot--letter { padding-top: 96px; }
+    .spot--ending { padding-bottom: 14px; }
+    .card { padding-block: 22px 16px; }
+    .game-head { margin-top: -8px; }
+    .cake { width: min(186px, 74%); }
+    .card-words { font-size: 2.3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet .hl { --hl: 100%; }
+}
