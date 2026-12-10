@@ -54,8 +54,6 @@
                 </g>
                 <ellipse cx="33" cy="27" rx="12" ry="5.5" fill="#fff" opacity=".14" transform="rotate(-35 33 27)"/>
             </symbol>
-            <clipPath id="seal-clip-l" clipPathUnits="userSpaceOnUse"><path d="M-10-10H51L47 16 54 31 46 46 53 61 47 75 52 89 50 110H-10z"/></clipPath>
-            <clipPath id="seal-clip-r" clipPathUnits="userSpaceOnUse"><path d="M110-10H51L47 16 54 31 46 46 53 61 47 75 52 89 50 110H110z"/></clipPath>
 
             <!-- Lipatan amplop -->
             <clipPath id="env-clip"><rect width="290" height="200" rx="5"/></clipPath>
@@ -212,19 +210,14 @@
                                 <path clip-path="url(#flap-clip-in)" d="M0 116H290L145 2Z" fill="#6c1a21"/>
                             </svg>
                         </span>
+                        <!-- Hati-hati kecil yang beterbangan saat segel terlepas -->
+                        <span class="seal-sparks"></span>
                         <span class="seal">
-                            <!-- Segel utuh, dua belahannya, retakan, dan remah lilin -->
-                            <span class="seal-whole">
+                            <!-- Segel lilin: berdetak dua kali, lalu terlepas utuh dan melayang ke atas -->
+                            <span class="seal-glow"></span>
+                            <span class="seal-body">
                                 <svg viewBox="0 0 100 100" overflow="visible"><use href="#seal-art" width="100" height="100"/></svg>
                             </span>
-                            <span class="seal-half seal-half--l">
-                                <svg viewBox="0 0 100 100" overflow="visible"><g clip-path="url(#seal-clip-l)"><use href="#seal-art" width="100" height="100"/></g></svg>
-                            </span>
-                            <span class="seal-half seal-half--r">
-                                <svg viewBox="0 0 100 100" overflow="visible"><g clip-path="url(#seal-clip-r)"><use href="#seal-art" width="100" height="100"/></g></svg>
-                            </span>
-                            <svg class="seal-crack" viewBox="0 0 100 100"><path pathLength="1" d="M51 8 47 16 54 31 46 46 53 61 47 75 52 89"/></svg>
-                            <span class="crumbs"></span>
                         </span>
                     </button>
                 </div>

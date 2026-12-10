@@ -176,19 +176,33 @@ function initIntro() {
     );
 }
 
-function burstCrumbs() {
-    const holder = $('.crumbs');
+// Saat segel terlepas, hati-hati kecil mengembang keluar lalu melayang naik
+function floatHearts() {
+    if (reduceMotion) return;
+    const holder = $('.seal-sparks');
+    const size = holder.offsetWidth;
+    const colors = ['#e46a7a', '#f2b84b', '#f6c9c4', '#cf4b57'];
 
-    for (let i = 0; i < 6; i++) {
-        const crumb = document.createElement('i');
-        const size = gsap.utils.random(2.5, 5);
-        crumb.className = 'crumb';
-        holder.append(crumb);
-        gsap.set(crumb, { width: size, height: size * gsap.utils.random(0.6, 1), xPercent: -50, yPercent: -50 });
+    const count = 10;
+    for (let i = 0; i < count; i++) {
+        const spark = document.createElement('i');
+        spark.className = 'spark';
+        spark.style.color = colors[i % colors.length];
+        spark.innerHTML = '<svg viewBox="0 0 100 100"><use href="#heart-shape"/></svg>';
+        holder.append(spark);
 
-        gsap.timeline({ onComplete: () => crumb.remove() })
-            .to(crumb, { x: gsap.utils.random(-26, 26), y: gsap.utils.random(-18, -6), duration: 0.25, ease: 'power2.out' })
-            .to(crumb, { y: `+=${gsap.utils.random(120, 180)}`, rotation: gsap.utils.random(-180, 180), autoAlpha: 0, duration: 0.8, ease: 'power2.in' });
+        // Menyebar ke kiri-kanan, condong ke atas, lalu ikut melayang naik bersama segel
+        // Urutan sudut diacak sedikit supaya hati yang bersebelahan tidak bertumpuk
+        const angle = gsap.utils.mapRange(0, count - 1, -165, -15, i) + gsap.utils.random(-6, 6);
+        const reach = size * (i % 2 ? gsap.utils.random(0.5, 0.8) : gsap.utils.random(0.95, 1.3));
+        const x = Math.cos((angle * Math.PI) / 180) * reach;
+        const y = Math.sin((angle * Math.PI) / 180) * reach;
+
+        gsap.set(spark, { xPercent: -50, yPercent: -50, scale: 0.2, autoAlpha: 0, rotation: gsap.utils.random(-25, 25) });
+        gsap.timeline({ delay: (i % 4) * 0.05, onComplete: () => spark.remove() })
+            .to(spark, { x, y, scale: gsap.utils.random(0.7, 1.15), autoAlpha: 1, duration: 0.45, ease: 'power2.out' })
+            .to(spark, { y: `-=${size * gsap.utils.random(3, 4.2)}`, x: `+=${gsap.utils.random(-16, 16)}`, duration: 1.1, ease: 'power1.in' }, '>-0.05')
+            .to(spark, { autoAlpha: 0, duration: 0.5 }, '<0.55');
     }
 }
 
@@ -202,25 +216,30 @@ function openEnvelope() {
     const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } });
     if (reduceMotion) tl.timeScale(2.5);
 
-    tl.addLabel('crack', 0.42)
-        .addLabel('split', 0.6)
-        .addLabel('flap', 0.95)
-        .addLabel('letter', 1.6)
-        .addLabel('leave', 2.5)
+    tl.addLabel('beat', 0.15)
+        .addLabel('lift', 0.8)
+        .addLabel('flap', 1.05)
+        .addLabel('letter', 1.7)
+        .addLabel('leave', 2.6)
 
         .to('.env-float', { y: 0, rotation: 0, duration: 0.4 }, 0)
         .to('.env-tilt', { rotationX: 0, rotationY: 0, duration: 0.5 }, 0)
 
-        // Segel retak, terbelah, lalu jatuh
-        .to('.seal', { keyframes: { rotation: [0, -4, 3, -2, 0], ease: 'none' }, duration: 0.35 }, 0.05)
-        .set('.seal-crack', { autoAlpha: 1 }, 'crack')
-        .to('.seal-crack path', { strokeDashoffset: 0, duration: 0.18, ease: 'power1.in' }, 'crack')
-        .add(burstCrumbs, 'split')
-        .set(['.seal-crack', '.seal-whole'], { autoAlpha: 0 }, 'split')
-        .to('.seal-half--l', { xPercent: -10, rotation: -9, duration: 0.22, ease: 'power2.out' }, 'split')
-        .to('.seal-half--r', { xPercent: 10, rotation: 8, duration: 0.22, ease: 'power2.out' }, 'split')
-        .to('.seal-half--l', { xPercent: -28, yPercent: 170, rotation: -48, autoAlpha: 0, duration: 0.75, ease: 'power2.in' }, 'split+=0.2')
-        .to('.seal-half--r', { xPercent: 30, yPercent: 180, rotation: 44, autoAlpha: 0, duration: 0.75, ease: 'power2.in' }, 'split+=0.2')
+        // Segel berdetak dua kali (dug-dug), masing-masing dengan denyut cahaya hangat
+        .to('.seal', { scale: 1.14, duration: 0.12, ease: 'power2.out' }, 'beat')
+        .to('.seal', { scale: 1, duration: 0.18, ease: 'power2.in' }, '>')
+        .to('.seal', { scale: 1.1, duration: 0.12, ease: 'power2.out' }, '>0.04')
+        .to('.seal', { scale: 1, duration: 0.2, ease: 'power2.in' }, '>')
+        .fromTo('.seal-glow', { scale: 0.6, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.55, ease: 'power2.out' }, 'beat')
+        .fromTo('.seal-glow', { scale: 0.6, opacity: 0.75 }, { scale: 1.6, opacity: 0, duration: 0.6, ease: 'power2.out' }, 'beat+=0.34')
+
+        // Lalu terlepas utuh dari amplop dan melayang tinggi ke atas (bergoyang pelan, seperti balon)
+        // bersama hati-hati kecil
+        .to('.seal', { yPercent: -14, scale: 1.1, rotation: -6, duration: 0.3, ease: 'power2.out' }, 'lift')
+        .add(floatHearts, 'lift')
+        .to('.seal', { yPercent: -430, scale: 0.8, duration: 1.2, ease: 'power1.inOut' }, 'lift+=0.22')
+        .to('.seal', { keyframes: { xPercent: [0, 14, -8, 4], rotation: [-6, 7, -4, 3], ease: 'sine.inOut' }, duration: 1.2 }, 'lift+=0.22')
+        .to('.seal', { autoAlpha: 0, duration: 0.45, ease: 'power1.in' }, 'lift+=0.97')
 
         // Tutup amplop terbuka; di tengah putaran pindah ke belakang surat
         .to(flap, { rotationX: 180, duration: 0.85 }, 'flap')

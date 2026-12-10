@@ -291,43 +291,41 @@ button { font: inherit; color: inherit; }
 /* Tutup amplop disiapkan sebagai layer GPU sejak awal, supaya tidak tersendat saat mulai berputar */
 .env-flap, .flap-face { will-change: transform; }
 
-/* Segel lilin berbentuk hati */
-.seal {
+/* Segel lilin berbentuk hati (dan tempat hati-hati kecil muncul, di posisi yang sama) */
+.seal, .seal-sparks {
     left: calc(var(--w) * .39);
     top: calc(var(--w) * .275);
     width: calc(var(--w) * .22);
     height: calc(var(--w) * .22);
+}
+
+.seal {
     z-index: 8;
     /* will-change: digambar sekali sebagai layer GPU, jadi tidak tersendat saat mulai bergerak */
     will-change: transform;
 }
 
-.seal-half {
+.seal-body {
     position: absolute;
     inset: 0;
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)) drop-shadow(0 5px 6px rgba(0, 0, 0, .25));
-    will-change: transform;
 }
 
-/* Bayangan sudah dari dua potongan di bawahnya, jadi segel utuh tidak perlu bayangan sendiri */
-.seal-whole { position: absolute; inset: 0; z-index: 2; }
+.seal-body svg { width: 100%; height: 100%; overflow: visible; }
 
-.seal-half svg, .seal-whole svg { width: 100%; height: 100%; overflow: visible; }
-
-/* Disembunyikan sampai segel retak (ujung garis yang bulat tetap tampak sebagai titik) */
-.seal-crack { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; visibility: hidden; }
-.seal-crack path {
-    fill: none;
-    stroke: #2a0508;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
+/* Cahaya hangat yang berdenyut setiap segel "berdetak" */
+.seal-glow {
+    position: absolute;
+    inset: -35%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(226, 87, 107, .42), rgba(242, 184, 75, .16) 62%, transparent);
+    opacity: 0;
+    pointer-events: none;
 }
 
-.crumbs { position: absolute; left: 50%; top: 50%; }
-.crumb { position: absolute; border-radius: 40% 55% 45% 35%; background: #7a141a; }
+.seal-sparks { z-index: 7; pointer-events: none; }
+.spark { position: absolute; left: 50%; top: 50%; width: 28%; aspect-ratio: 1; }
+.spark svg { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; }
 
 /* ==========================================================================
    2. Di atas meja terang
