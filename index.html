@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#1f1b18">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
-    <noscript><style>.intro{display:none}.page{visibility:visible}.card-words,.ending-links{opacity:1;clip-path:none}.ending-links{display:flex}.sheet .hl{--hl:100%}.game-head,#replay-game,#replay-game+span{display:none}</style></noscript>
+    <noscript><style>.intro{display:none}.page{visibility:visible}.card-words,.ending-links{opacity:1;clip-path:none}.ending-links{display:flex}.sheet .hl{--hl:100%}.game-head,.tray,#replay-game,#replay-game+span{display:none}</style></noscript>
 
     <!-- Library animasi (disimpan di js/lib/, jadi tetap jalan tanpa internet). Urutannya jangan diubah. -->
     <script src="js/lib/gsap.min.js" defer></script>
@@ -26,7 +26,7 @@
         Semua teks yang tampil ada langsung di sini, tinggal diganti.
     -->
 
-    <!-- Gambar-gambar yang dipakai berulang (segel lilin, lipatan amplop, kelopak, pulpen, api lilin) -->
+    <!-- Gambar-gambar yang dipakai berulang (segel lilin, lipatan amplop, kelopak, pulpen, bunga buket) -->
     <svg class="sprite" aria-hidden="true" focusable="false">
         <defs>
             <path id="heart-shape" d="M50 91C46 88 7 63 7 34 7 17 19 7 33 7c8 0 14 4 17 11 3-7 9-11 17-11 14 0 26 10 26 27 0 29-39 54-43 57z"/>
@@ -98,12 +98,48 @@
                 <stop offset="1" stop-color="#a87b2e"/>
             </linearGradient>
 
-            <!-- Api lilin -->
-            <linearGradient id="flame-fill" x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0" stop-color="#e8622b"/>
-                <stop offset=".6" stop-color="#f5a83c"/>
-                <stop offset="1" stop-color="#ffe3a1"/>
-            </linearGradient>
+            <!-- Bunga-bunga untuk buket (titik 0,0 = tengah kepala bunga) -->
+            <g id="fl-mawar">
+                <path d="M0-21C9-22 18-15 20-6 23 4 17 16 6 20-4 23-16 18-20 8-24-3-18-17 0-21Z" fill="#e46a7a"/>
+                <path d="M1-12C8-12 12-6 11 1 10 8 3 12-3 11-10 10-13 3-11-4-9-10-4-12 1-12Z" fill="#cf4b5e"/>
+                <path d="M-3-2C-1-6 5-5 5 0 5 5-2 7-5 4-9 0-6-8 1-8 7-8 11-3 9 4" fill="none"/>
+                <path d="M-17 5C-12 12-4 15 4 14M7-17C13-14 17-8 17-1" fill="none" stroke-opacity=".5"/>
+            </g>
+            <g id="fl-tulip">
+                <path d="M-13-12C-16 2-10 15 0 15 10 15 16 2 13-12 9-9 7-6 6-3 4-10 2-14 0-19-2-14-4-10-6-3-7-6-9-9-13-12Z" fill="#f5cf6e"/>
+                <path d="M-6-3C-5 6-3 11 0 15M6-3C5 6 3 11 0 15" fill="none"/>
+            </g>
+            <g id="fl-aster">
+                <path d="M1.2-5.9C-3.7-12-.7-21.6 4.8-23.5 9.1-19.6 8.1-9.6 1.2-5.9ZM4.2-4.3C3.4-12.1 11.1-18.5 16.7-17.2 18.2-11.6 12-3.7 4.2-4.3ZM5.8-1.4C9.4-8.3 19.3-9.6 23.4-5.4 21.6.1 12.1 3.4 5.8-1.4ZM5.7 2C12.4-2 21.5 2.3 22.6 8.1 18.1 11.8 8.3 9.3 5.7 2ZM3.7 4.8C11.5 5 16.8 13.6 14.7 19 8.9 19.7 2 12.4 3.7 4.8ZM.5 6C6.9 10.4 6.8 20.5 2.1 23.9-3.2 21.4-5 11.5.5 6ZM-2.8 5.3C.2 12.5-5.4 20.9-11.2 21.2-14.2 16.2-10.4 6.9-2.8 5.3ZM-5.2 2.9C-6.6 10.6-15.8 14.7-20.9 11.8-20.7 6-12.5.2-5.2 2.9ZM-6-.3C-11.3 5.4-21.3 3.8-24-1.4-20.7-6.2-10.6-6.6-6-.3ZM-4.9-3.5C-12.4-1.6-19.9-8.3-19.4-14.1-14-16.4-5.4-11.3-4.9-3.5ZM-2.2-5.6C-9.6-8.1-12.3-17.8-8.7-22.4-3-21.4 1.6-12.4-2.2-5.6Z" fill="#fdfcf9" stroke-width="1.4" transform="scale(.88)"/>
+                <circle r="6.5" fill="#f2b84b"/>
+                <path d="M-2-1.5h.1M2 1h.1M-.5 2.5h.1" fill="none" stroke-width="1.6"/>
+            </g>
+            <g id="fl-baby">
+                <path d="M0 14V1M0 14L-9 6M0 14L12 3M-9 6L-15 0M-9 6L-19 9M0 1L-6-3M0 1L1-10M1-10L-4-15M1-10L7-15M-6-3L-13-9M12 3L8-5M12 3L18-3M12 3L20 8M8-5L14-11" fill="none" stroke-width="1.1"/>
+                <g fill="#fdfcf9" stroke-width="1.3">
+                    <circle cx="-9" cy="6" r="4"/><circle cx="-15" cy="0" r="3.6"/><circle cx="-6" cy="-3" r="3.8"/><circle cx="-19" cy="9" r="3.4"/>
+                    <circle cx="12" cy="3" r="4"/><circle cx="18" cy="-3" r="3.5"/><circle cx="8" cy="-5" r="3.6"/><circle cx="20" cy="8" r="3.3"/>
+                    <circle cx="1" cy="-10" r="3.8"/><circle cx="-4" cy="-15" r="3.2"/><circle cx="7" cy="-15" r="3.3"/><circle cx="-13" cy="-9" r="3.3"/>
+                    <circle cx="14" cy="-11" r="3.1"/><circle cx="0" cy="1" r="3.4"/>
+                </g>
+            </g>
+            <g id="fl-daun">
+                <path d="M0 16C-2 4 3-10-1-27" fill="none"/>
+                <g fill="#a9c49f">
+                    <ellipse cx="-7" cy="7" rx="7" ry="5" transform="rotate(-25 -7 7)"/>
+                    <ellipse cx="7" cy="-1" rx="7" ry="5" transform="rotate(25 7 -1)"/>
+                    <ellipse cx="-7" cy="-10" rx="6.5" ry="4.6" transform="rotate(-30 -7 -10)"/>
+                    <ellipse cx="6" cy="-18" rx="6" ry="4.3" transform="rotate(30 6 -18)"/>
+                    <ellipse cx="-1" cy="-28" rx="4.4" ry="5.4"/>
+                </g>
+            </g>
+            <g id="fl-kaktus">
+                <path d="M-5 6V-14C-5-21 5-21 5-14V6Z" fill="#8dbb7d"/>
+                <path d="M-5-2H-9C-12-2-13-5-13-7V-12C-13-15-9-15-9-12V-6H-5M5-6H9C12-6 13-9 13-11V-16C13-19 9-19 9-16V-10H5" fill="#8dbb7d"/>
+                <path d="M-1-15l-2-1.5M1-9l2-1.5M-1-3l-2-1.5M1 2l2-1.5M-11-10l-2-1M11-12l2-1" fill="none" stroke-width="1.2"/>
+                <path d="M-13 6H13V11H-13ZM-11 11H11L8 23H-8Z" fill="#d98b5f"/>
+                <circle cy="-20" r="2.6" fill="#e46a7a"/>
+            </g>
         </defs>
     </svg>
 
@@ -350,51 +386,86 @@
 
         
         <!-- ================================================================
-             5. KARTU KUE: minigame "susun kue", lalu tiup lilinnya
-             Lapisan kuenya dibuat oleh js/script.js.
+             5. KARTU BUKET: minigame "susun buket bunga", lalu ikat pitanya
+             Bunga-bunganya dipasang oleh js/script.js. Komentar hasil akhirnya
+             bisa diganti di js/script.js (cari tanda ✏️).
              ================================================================ -->
         <section class="spot spot--ending" id="penutup" aria-label="Penutup">
             <div class="card">
                 <div class="game-head">
-                    <p class="game-title" id="game-title" aria-live="polite">susun kuenya dulu</p>
-                    <p class="game-help" id="game-help">ketuk saat lapisannya pas · 1/3</p>
+                    <p class="game-title" id="game-title" aria-live="polite">susun buketnya dulu</p>
+                    <p class="game-help" id="game-help">ketuk atau geser bunganya · 0/7</p>
                 </div>
 
-                <button type="button" class="cake" id="cake" aria-label="Taruh lapisan kuenya" aria-pressed="false" data-phase="idle">
-                    <svg viewBox="0 0 240 250" aria-hidden="true">
-                        <path class="plate" d="M8 233C54 246 186 246 232 233" fill="none" stroke="#232a3a" stroke-width="2.2" stroke-linecap="round"/>
-                        <g id="cake-layers" stroke-linecap="round" stroke-linejoin="round"></g>
-                        <g class="candle" id="cake-candle">
-                            <g fill="none" stroke="#232a3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M114 56L115 97H125L126 56Z" fill="#fbf8f1"/>
-                                <path d="M115 66L125 60M115 76L125 70M115 86L125 80" stroke="#b3262d" stroke-width="1.8"/>
-                                <path class="wick" d="M120 56C119 52 121 50 120 46"/>
+                <div class="bouquet" id="bouquet" data-phase="arranging">
+                    <svg viewBox="0 0 240 260" aria-hidden="true">
+                        <g id="bq">
+                            <!-- Kertas pembungkus bagian belakang -->
+                            <path class="wrap wrap--back" d="M120 216L18 80C26 68 40 64 52 68 58 54 76 48 90 54 100 42 112 40 120 46 128 40 140 42 150 54 164 48 182 54 188 68 200 64 214 68 222 80Z"/>
+                            <path class="wrap-fold" d="M120 216L90 54M120 216L150 54"/>
+                            <!-- Tempat tangkai bunga, urut dari paling belakang -->
+                            <g id="bq-flowers">
+                                <g class="slot"></g><g class="slot"></g><g class="slot"></g><g class="slot"></g><g class="slot"></g><g class="slot"></g><g class="slot"></g>
                             </g>
-                            <!-- Cahaya lilin: lingkaran tipis bertumpuk (gradien radial SVG bikin tersendat saat pertama digambar) -->
-                            <g class="flame-glow" fill="#ffd58a">
-                                <circle cx="120" cy="32" r="26" fill-opacity=".14"/>
-                                <circle cx="120" cy="32" r="18" fill-opacity=".18"/>
-                                <circle cx="120" cy="32" r="11" fill-opacity=".22"/>
+                            <!-- Kertas pembungkus bagian depan -->
+                            <path class="wrap wrap--inner" d="M120 216L28 114C44 126 60 128 74 122 88 132 104 134 120 128 136 134 152 132 166 122 180 128 196 126 212 114Z"/>
+                            <path class="wrap wrap--front" d="M120 216L38 126C52 136 68 138 82 133 94 143 108 146 120 141 132 146 146 143 158 133 172 138 188 136 202 126Z"/>
+                            <path class="wrap-fold" d="M120 216L82 133M120 216L158 133"/>
+                            <!-- Pita yang belum diikat -->
+                            <g class="ribbon-loose" id="bq-loose">
+                                <path d="M108 236C96 228 86 250 72 242 60 235 50 236 44 243 38 251 46 257 52 251 57 246 51 240 45 244"/>
+                                <path d="M108 236C96 228 86 250 72 242 60 235 50 236 44 243 38 251 46 257 52 251 57 246 51 240 45 244"/>
                             </g>
-                            <g class="flame" transform="translate(120 44)">
-                                <path d="M0-28C6-17 10-10 10-4A10 10 0 0 1-10-4C-10-10-6-17 0-28Z" fill="url(#flame-fill)"/>
-                                <path d="M0-14C2.5-9 4-6 4-3A4 4 0 0 1-4-3C-4-6-2.5-9 0-14Z" fill="#fff4d2"/>
+                            <!-- Pita yang sudah diikat -->
+                            <g class="bow" id="bq-bow">
+                                <path class="bow-tail" d="M117 212C113 224 106 234 98 246L106 245 108 252C114 240 119 226 121 214Z"/>
+                                <path class="bow-tail" d="M123 212C127 224 134 234 142 246L134 245 132 252C126 240 121 226 119 214Z"/>
+                                <path class="bow-band" d="M106 204C114 207 126 207 134 204L133 216C125 218 115 218 107 216Z"/>
+                                <path class="bow-loop" d="M118 209C108 193 87 193 88 206 89 219 108 219 118 211Z"/>
+                                <path class="bow-loop" d="M122 209C132 193 153 193 152 206 151 219 132 219 122 211Z"/>
+                                <rect class="bow-knot" x="114" y="203" width="12" height="13" rx="5"/>
                             </g>
-                            <path class="smoke" pathLength="1" d="M120 42C112 32 128 24 118 14S124 0 116-10" fill="none" stroke="#8b8f98" stroke-width="2" stroke-linecap="round"/>
+                            <!-- ✏️ Kartu kecil yang tergantung di pita -->
+                            <g class="tag" id="bq-tag">
+                                <path class="tag-string" d="M124 213C130 222 136 226 144 228"/>
+                                <path class="tag-card" d="M144 228L150 220H214V244H150Z"/>
+                                <circle class="tag-hole" cx="150.5" cy="228" r="1.7"/>
+                                <text class="tag-text" x="183" y="236.5">untuk kamu</text>
+                            </g>
                         </g>
+                        <!-- Kilau kecil setelah pitanya diikat -->
+                        <g class="sparkles" id="bq-sparkles">
+                            <path pathLength="1" d="M30 46V54M26 50H34M36 40L39 37"/>
+                            <path pathLength="1" d="M212 40V50M207 45H217M202 34L205 31"/>
+                            <path pathLength="1" d="M222 120V128M218 124H226"/>
+                            <path pathLength="1" d="M16 126V132M13 129H19"/>
+                        </g>
+                        <g id="bq-fly"></g>
                     </svg>
-                </button>
+                    <button type="button" class="tie" id="tie" aria-label="Ikat pitanya" disabled></button>
+                </div>
 
-                <p class="cake-hint" id="cake-hint">
-                    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 36C18 26 22 14 20 4M13 11L20 3 27 11"/></svg>
-                    tiup lilinnya!!!!
-                </p>
-                <!-- ✏️ Kalimat terakhir yang muncul setelah lilin ditiup -->
-                <p class="card-words" id="card-words">Aku sayang kamu</p>
+                <!-- Pilihan bunga, lalu tulisan "ikat pitanya", lalu kalimat terakhir: bergantian di tempat yang sama -->
+                <div class="card-foot">
+                    <div class="tray" id="tray" role="group" aria-label="Pilih bunga">
+                        <button type="button" class="pick" data-kind="mawar"><svg viewBox="-27 -27 54 54" aria-hidden="true"><use href="#fl-mawar"/></svg>mawar</button>
+                        <button type="button" class="pick" data-kind="tulip"><svg viewBox="-27 -27 54 54" aria-hidden="true"><use href="#fl-tulip"/></svg>tulip</button>
+                        <button type="button" class="pick" data-kind="aster"><svg viewBox="-27 -27 54 54" aria-hidden="true"><use href="#fl-aster"/></svg>aster</button>
+                        <button type="button" class="pick" data-kind="baby"><svg viewBox="-27 -27 54 54" aria-hidden="true"><use href="#fl-baby"/></svg>baby breath</button>
+                        <button type="button" class="pick" data-kind="daun"><svg viewBox="-27 -27 54 54" aria-hidden="true"><use href="#fl-daun"/></svg>daun</button>
+                        <button type="button" class="pick" data-kind="kaktus"><svg viewBox="-27 -27 54 54" aria-hidden="true"><use href="#fl-kaktus"/></svg>kaktus</button>
+                    </div>
+                    <p class="tie-hint" id="tie-hint">
+                        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M30 36C26 26 22 16 10 6M9 16L9 5 20 4"/></svg>
+                        ikat pitanya!!!!
+                    </p>
+                    <!-- ✏️ Kalimat terakhir yang muncul setelah pitanya diikat -->
+                    <p class="card-words" id="card-words">Aku sayang kamu</p>
+                </div>
             </div>
 
             <nav class="ending-links" id="ending-links" aria-label="Pilihan">
-                <button type="button" class="link" id="replay-game">susun ulang kuenya</button>
+                <button type="button" class="link" id="replay-game">susun ulang buketnya</button>
                 <span aria-hidden="true">·</span>
                 <button type="button" class="link" id="to-top">baca lagi dari awal</button>
                 <span aria-hidden="true">·</span>

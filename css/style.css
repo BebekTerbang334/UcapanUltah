@@ -580,7 +580,7 @@ button { font: inherit; color: inherit; }
 .note p { margin: 0; }
 .note-wrap > .tape { top: -12px; }
 
-/* ---------- Kartu kue ---------- */
+/* ---------- Kartu buket ---------- */
 .card {
     position: relative;
     width: min(400px, 100%);
@@ -592,22 +592,7 @@ button { font: inherit; color: inherit; }
     box-shadow: var(--shadow-paper);
 }
 
-.cake {
-    display: block;
-    width: min(230px, 74%);
-    margin: 0 auto;
-    padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-}
-
-.cake svg { width: 100%; height: auto; overflow: visible; }
-.smoke { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
-
-/* Minigame susun kue */
+/* Minigame susun buket */
 .game-head { margin: -6px 0 6px; }
 
 .game-title {
@@ -630,30 +615,142 @@ button { font: inherit; color: inherit; }
     color: var(--ink-soft);
 }
 
-/* Lilin baru dipasang setelah kuenya jadi */
-.candle { visibility: hidden; }
-.cake-pop { font-family: var(--pen); font-size: 26px; fill: var(--red-pen); }
+.bouquet {
+    position: relative;
+    width: min(250px, 78%);
+    margin: 0 auto;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
 
-.cake-hint {
+.bouquet svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bouquet[data-phase="ready"], .bouquet[data-phase="tied"] { cursor: pointer; }
+.bouquet[data-phase="arranging"] .flower.is-set, .bouquet[data-phase="ready"] .flower.is-set { cursor: pointer; }
+
+/* Garis tinta untuk semua bunga (di buket maupun di pilihan bunga) */
+.bouquet use, .tray use { stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bouquet use { stroke-width: 1.3; } /* kepala bunga di buket diperbesar 1,4×, jadi garisnya tetap setebal yang lain */
+
+.wrap { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.wrap--back { fill: #e3c9a0; }
+.wrap--inner { fill: var(--paper); }
+.wrap--front { fill: #f4c4cb; }
+.wrap-fold { fill: none; stroke: var(--ink); stroke-opacity: .2; stroke-width: 1.2; }
+.stem { fill: none; stroke: #4f6b47; stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.ribbon-loose path { fill: none; stroke-linecap: round; }
+.ribbon-loose path:first-child { stroke: var(--ink); stroke-width: 7.6; }
+.ribbon-loose path:last-child { stroke: #cf4b57; stroke-width: 4.2; }
+
+/* Pita & kartu kecil baru muncul setelah diikat */
+.bow, .tag { visibility: hidden; }
+.bow path, .bow rect { fill: #cf4b57; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.bow .bow-band, .bow .bow-knot { fill: #b83a46; }
+.tag-string { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.tag-card { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.tag-hole { fill: #e3c9a0; stroke: var(--ink); stroke-width: 1.1; }
+.tag-text { font-family: var(--pen); font-size: 13px; fill: var(--red-pen); text-anchor: middle; }
+
+.sparkles path {
+    visibility: hidden;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+}
+
+#bq-fly { pointer-events: none; }
+.bq-pop { font-family: var(--pen); font-size: 26px; fill: var(--red-pen); stroke: var(--print); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+.bq-heart { fill: #cf4b57; }
+
+/* Tombol (tak terlihat) di atas pita, supaya bisa juga diikat lewat keyboard */
+.tie {
+    position: absolute;
+    left: 26%;
+    top: 74%;
+    width: 48%;
+    height: 24%;
+    padding: 0;
+    border: 0;
+    border-radius: 40%;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tie:disabled { pointer-events: none; }
+
+/* Pilihan bunga, tulisan "ikat pitanya", dan kalimat terakhir bergantian di tempat yang sama,
+   jadi tinggi kartunya tidak berubah-ubah */
+.card-foot { display: grid; margin-top: 10px; }
+.card-foot > * { grid-area: 1 / 1; }
+
+.tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 4px; }
+
+.pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 2px 7px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font-family: var(--pen);
+    font-size: 19px;
+    line-height: 1;
+    color: var(--ink-soft);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pick svg { width: 40px; height: 40px; overflow: visible; transition: translate .25s ease, scale .15s ease, opacity .2s; }
+.pick:active { cursor: grabbing; }
+.pick:active svg { scale: .9; }
+.pick.is-dragging svg { opacity: .3; }
+.tray.is-full .pick { opacity: .4; cursor: default; }
+
+/* Kartu yang cukup lebar: keenam bunga berjejer satu baris */
+@media (min-width: 440px) {
+    .tray { grid-template-columns: repeat(6, 1fr); gap: 0 2px; }
+    .pick { justify-content: flex-start; padding-inline: 0; font-size: 17px; text-wrap: balance; }
+    .pick svg { width: 38px; height: 38px; }
+}
+
+@media (hover: hover) {
+    .pick:hover { color: var(--ink); }
+    .pick:hover svg { translate: 0 -3px; }
+}
+
+.tie-hint {
+    align-self: center;
+    justify-self: center;
     visibility: hidden;
     opacity: 0;
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    margin: 4px 0 0;
+    gap: 4px;
+    margin: 0;
     font-family: var(--pen);
-    font-size: 24px;
+    font-size: 26px;
     line-height: 1.2;
     color: var(--ink-soft);
 }
 
-.cake-hint svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tie-hint svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .card-words {
-    margin: 8px 0 0;
+    align-self: center;
+    margin: 0;
     padding: 0 .2em .1em;
     font-family: var(--pen);
-    font-size: clamp(2.4rem, 8vw, 3.2rem);
+    font-size: clamp(2.1rem, 8vw, 3.2rem);
     line-height: 1.15;
     color: var(--ink);
     clip-path: inset(-20% 100% -20% 0);
@@ -706,7 +803,8 @@ button { font: inherit; color: inherit; }
 
 .music-btn[hidden] { display: none; }
 
-.link:focus-visible, .cake:focus-visible, .music-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.link:focus-visible, .tie:focus-visible, .music-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.pick:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* ==========================================================================
    Responsif
@@ -747,12 +845,22 @@ button { font: inherit; color: inherit; }
 @media (max-height: 520px) and (orientation: landscape) {
     .spot--letter { padding-top: 96px; }
     .spot--ending { padding-bottom: 14px; }
-    .card { padding-block: 22px 16px; }
-    .game-head { margin-top: -8px; }
-    .cake { width: min(186px, 74%); }
+    /* Buket di kiri, pilihan bunga di kanan, supaya kartunya muat setinggi layar */
+    .card {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        column-gap: 18px;
+        width: min(580px, 100%);
+        padding-block: 20px 16px;
+    }
+    .game-head { grid-column: 1 / -1; margin-top: -8px; }
+    .bouquet { width: 184px; }
+    .card-foot { margin-top: 0; }
     .card-words { font-size: 2.3rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .sheet .hl { --hl: 100%; }
+    .pick svg { transition: none; }
 }

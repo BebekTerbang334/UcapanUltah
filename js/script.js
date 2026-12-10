@@ -288,7 +288,7 @@ function sheetIn() {
 function startPageAnimations() {
     initWriting();
     initScrollScenes();
-    initCake();
+    initBouquet();
     initInteractions();
 }
 
@@ -413,14 +413,17 @@ function initScrollScenes() {
             ),
     });
 
-    gsap.from('.note-wrap', {
-        autoAlpha: 0,
-        y: 30,
-        rotation: -4,
-        duration: 1,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: '.spot--note', start: 'top 80%' },
-    });
+    // Catatan kecil (kalau bagiannya masih ada di index.html)
+    if ($('.note-wrap')) {
+        gsap.from('.note-wrap', {
+            autoAlpha: 0,
+            y: 30,
+            rotation: -4,
+            duration: 1,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: '.spot--note', start: 'top 80%' },
+        });
+    }
 
     gsap.from('.card', {
         autoAlpha: 0,
@@ -432,25 +435,43 @@ function initScrollScenes() {
 }
 
 /* --------------------------------------------------------------------------
- * 5. Kue: minigame "susun kue", lalu tiup lilinnya
- *    Satu lapisan bergeser ke kiri-kanan; ketuk saat posisinya pas di atas
- *    lapisan sebelumnya. Bagian yang menggantung terpotong dan jatuh. Kalau
- *    melenceng terlalu jauh, lapisannya jatuh dan boleh dicoba lagi (tidak ada
- *    kalah). Setelah tiga lapisan tersusun, lilin dipasang dan bisa ditiup.
+ * 5. Buket bunga: minigame "susun buket", lalu ikat pitanya
+ *    Ketuk bunga di bawah kartu (atau geser ke buketnya) sampai 7 tangkai.
+ *    Bunga yang sudah masuk bisa diketuk lagi untuk dilepas. Kaktus selalu
+ *    ditolak. Setelah penuh, ketuk pitanya untuk mengikat buketnya.
  * ------------------------------------------------------------------------ */
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const INK = '#232a3a';
-const PLATE_Y = 232; // dasar kue di atas piring (koordinat gambar 240 × 250)
-const LAYER_H = 34;
-const TIER_W = [176, 148, 122, 98]; // lebar maksimal tiap tingkat; 0 = lapisan dasar
-const TIER_FILL = ['#f4c4cb', '#f6e2a0', '#c6dcef', '#f4c4cb'];
-const TIER_SPEED = [0, 120, 135, 150]; // kecepatan geser, unit gambar per detik
-const LAST_TIER = TIER_W.length - 1;
-const SWING = 100; // lapisan bergeser sejauh ini ke kiri & kanan dari posisi pasnya
-const MIN_OVERLAP = 22; // kurang dari ini, lapisannya jatuh
-const PERFECT = 5; // selisih dari tengah yang masih dianggap "pas!"
+const KNOT = { x: 120, y: 210 }; // titik ikatan pita (koordinat gambar 240 × 260)
 
-const tierY = (k) => PLATE_Y - (k + 1) * LAYER_H;
+// Tempat tiap tangkai, sesuai urutan masuknya: tengah dulu, lalu melebar ke samping.
+// `depth` = urutan gambarnya (0 paling belakang), `rot` = kemiringan kepala bunganya.
+const SLOTS = [
+    { x: 120, y: 56, rot: -4, depth: 0 },
+    { x: 81, y: 72, rot: -14, depth: 1 },
+    { x: 159, y: 72, rot: 12, depth: 2 },
+    { x: 101, y: 103, rot: -6, depth: 5 },
+    { x: 141, y: 101, rot: 8, depth: 6 },
+    { x: 52, y: 104, rot: -22, depth: 3 },
+    { x: 188, y: 104, rot: 20, depth: 4 },
+];
+const FULL = SLOTS.length;
+const HEAD = 1.4; // kepala bunga di buket digambar lebih besar daripada di pilihan bunga
+const KIND_SCALE = { mawar: 1, tulip: 0.98, aster: 0.94, baby: 1, daun: 1.05, kaktus: 1 };
+
+// ✏️ Komentar yang muncul setelah pitanya diikat (dipilih dari isi buketnya)
+const VERDICT = {
+    lalapan: 'ini buket apa lalapan', // isinya daun semua
+    mawar: 'mawar semua, so sweet', // isinya mawar semua
+    kompak: 'kompak, satu jenis semua', // isinya satu jenis bunga saja
+    daun: 'kebanyakan daun, tapi oke', // 4 daun atau lebih
+    ngeyel: 'cakep, walau tadi ngeyel', // sudah 3 kali maksa masukin kaktus
+    warna: 'warna-warni, cakep!', // 4 jenis atau lebih
+    manis: 'banyak mawarnya, manis', // 3 mawar atau lebih
+    rapi: 'anjay rapi', // selain itu
+};
+
+// ✏️ Tulisan kecil saat kaktusnya ditolak (berurutan; yang terakhir dipakai terus)
+const CACTUS_LINES = ['kaktus?? ga dulu deh', 'aduh, ketusuk', 'ngeyel yaa', 'kaktusnya ga muat ih'];
 
 function svgEl(name, attrs = {}) {
     const el = document.createElementNS(SVG_NS, name);
@@ -458,342 +479,421 @@ function svgEl(name, attrs = {}) {
     return el;
 }
 
-// Satu lapisan kue: bolu pastel, krim yang meleleh di atasnya, taburan, lalu garis tinta.
-// `cut` = seberapa banyak sisi kirinya sudah terpotong, supaya pola krim dan taburannya
-// tetap di tempat yang sama setelah lapisannya dipotong.
-function drawLayer(group, { k, full, cut, w }) {
-    const H = LAYER_H;
-    const r = (n) => Math.round(n * 10) / 10;
-    const outline = `M0 2C${r(w * 0.3)} 0 ${r(w * 0.7)} 0 ${r(w)} 2L${r(w + 0.6)} ${H}C${r(w * 0.7)} ${H + 1.6} ${r(w * 0.3)} ${H + 1.6} -0.6 ${H}Z`;
-
-    const stops = [1.4];
-    for (let x = 16 - (cut % 16); x < w - 5; x += 16) if (x > 5) stops.push(x);
-    stops.push(w - 1.4);
-    let drips = '';
-    for (let i = stops.length - 1; i > 0; i--) {
-        const [a, b] = [stops[i], stops[i - 1]];
-        const deep = Math.round((a + cut) / 16) % 2 ? 9 : 14;
-        drips += `Q${r((a + b) / 2)} ${r(9 + (deep * (a - b)) / 16)} ${r(b)} 9`;
-    }
-
-    // Taburan di posisi tetap (dihitung dari lebar asli), hanya yang masih ada di potongan ini
-    const tilt = [[4, -2], [4, 2], [1, 4], [4, -1]];
-    let sprinkles = '';
-    for (let i = 0; i < Math.floor(full / 24); i++) {
-        const x = 12 + i * 24 + ((i * 5 + k * 3) % 7) - cut;
-        if (x < 5 || x > w - 9) continue;
-        const [dx, dy] = tilt[(i + k) % 4];
-        sprinkles += `M${r(x)} ${20 + ((i * 7 + k * 3) % 3) * 3.5}l${dx} ${dy}`;
-    }
-
-    group.replaceChildren(
-        svgEl('path', { d: outline, fill: TIER_FILL[k] }),
-        svgEl('path', { d: `M1.4 2.4C${r(w * 0.3)} 0.6 ${r(w * 0.7)} 0.6 ${r(w - 1.4)} 2.4L${r(w - 1.4)} 9${drips}Z`, fill: '#fbf8f1' }),
-        svgEl('path', { d: `M${r(w - 1.4)} 9${drips}`, fill: 'none', stroke: INK, 'stroke-width': 1.8 }),
-        svgEl('path', { d: sprinkles || 'M0 0', fill: 'none', stroke: INK, 'stroke-width': 2 }),
-        svgEl('path', { d: outline, fill: 'none', stroke: INK, 'stroke-width': 2.2 }),
-    );
+function bouquetVerdict(kinds, cactusTries) {
+    const count = (kind) => kinds.filter((k) => k === kind).length;
+    const unique = new Set(kinds);
+    if (unique.size === 1) return kinds[0] === 'daun' ? VERDICT.lalapan : kinds[0] === 'mawar' ? VERDICT.mawar : VERDICT.kompak;
+    if (count('daun') >= 4) return VERDICT.daun;
+    if (cactusTries >= 3) return VERDICT.ngeyel;
+    if (unique.size >= 4) return VERDICT.warna;
+    if (count('mawar') >= 3) return VERDICT.manis;
+    return VERDICT.rapi;
 }
 
-function initCake() {
-    const cake = $('#cake');
-    const art = $('svg', cake);
-    const layers = $('#cake-layers');
-    const candle = $('#cake-candle');
-    const flame = $('.flame', candle);
-    const glow = $('.flame-glow', candle);
-    const smoke = $('.smoke', candle);
+function initBouquet() {
+    const stage = $('#bouquet');
+    const art = $('svg', stage);
+    const root = $('#bq');
+    const slotEls = $$('#bq-flowers .slot');
+    const fly = $('#bq-fly');
+    const loose = $('#bq-loose');
+    const bow = $('#bq-bow');
+    const [tailL, tailR] = $$('.bow-tail', bow);
+    const band = $('.bow-band', bow);
+    const [loopL, loopR] = $$('.bow-loop', bow);
+    const knot = $('.bow-knot', bow);
+    const tag = $('#bq-tag');
+    const sparkles = $$('#bq-sparkles path');
+    const tieBtn = $('#tie');
+    const tray = $('#tray');
+    const picks = $$('.pick', tray);
+    const hint = $('#tie-hint');
     const title = $('#game-title');
     const help = $('#game-help');
-    const hint = $('#cake-hint');
     const words = $('#card-words');
     const links = $('#ending-links');
     const TITLE_HIDDEN = 'inset(-20% 100% -20% 0%)';
     const TITLE_SHOWN = 'inset(-20% 0% -20% 0%)';
+    const START_TITLE = title.textContent;
+    const KNOT_ORIGIN = `${KNOT.x} ${KNOT.y}`;
 
-    let phase = 'idle'; // idle → playing → busy → built ⇄ blown
-    let stack = []; // lapisan yang sudah tersusun, dari bawah
-    let mover = null; // lapisan yang sedang bergeser
-    let seq = null; // urutan animasi yang sedang berjalan (dihentikan saat main ulang)
-    let stats = { misses: 0, perfect: 0, mess: 0 };
-    let retries = 0; // berapa kali lapisan yang sekarang sudah jatuh
+    let phase = 'arranging'; // arranging → ready → tying → tied (ready bisa kembali ke arranging)
+    const placed = new Array(FULL).fill(null); // { kind, el, landed } per tempat
+    let flying = 0; // bunga yang masih melayang ke buket
+    let cactusTries = 0;
+    let helpTimer = null;
     let inView = false;
     let revealed = false;
-    let flicker = [];
+    let pulse = null;
+    let suppressClick = false;
+    const live = new Set(); // animasi yang sedang berjalan (dihentikan saat susun ulang)
 
-    const setPhase = (next, label) => {
-        phase = next;
-        cake.dataset.phase = next;
-        if (label) cake.setAttribute('aria-label', label);
+    // Semua animasi permainan lewat sini: dicatat (supaya bisa dihentikan saat susun ulang), dan
+    // untuk yang memilih gerakan minimal, animasinya langsung loncat ke akhir.
+    const run = (tl) => {
+        const done = tl.eventCallback('onComplete');
+        live.add(tl);
+        tl.eventCallback('onComplete', () => {
+            live.delete(tl);
+            done?.();
+        });
+        if (reduceMotion) tl.progress(1);
+        return tl;
     };
 
-    function addLayer(rec, className = 'layer') {
-        const el = svgEl('g', { class: className });
-        drawLayer(el, rec);
-        layers.append(el);
-        gsap.set(el, { x: rec.x, y: rec.y });
-        return el;
+    const count = () => placed.filter(Boolean).length;
+    const toSvg = (x, y) => new DOMPoint(x, y).matrixTransform(art.getScreenCTM().inverse());
+    const centerOf = (el) => {
+        const r = el.getBoundingClientRect();
+        return toSvg(r.left + r.width / 2, r.top + r.height / 2);
+    };
+
+    const setPhase = (next) => {
+        phase = next;
+        stage.dataset.phase = next;
+        tieBtn.disabled = !(next === 'ready' || next === 'tied');
+        tieBtn.setAttribute('aria-label', next === 'tied' ? 'Goyangkan buketnya' : 'Ikat pitanya');
+    };
+
+    function updateHelp() {
+        const n = count();
+        tray.classList.toggle('is-full', n >= FULL);
+        picks.forEach((pick) => pick.setAttribute('aria-disabled', String(n >= FULL)));
+        if (!helpTimer) help.textContent = n >= FULL ? `penuh · ${FULL}/${FULL}` : `ketuk atau geser bunganya · ${n}/${FULL}`;
     }
 
-    function resetStack() {
-        layers.replaceChildren();
-        const full = TIER_W[0];
-        const base = { k: 0, full, cut: 0, w: full, x: (240 - full) / 2, y: tierY(0) };
-        addLayer(base);
-        stack = [base];
+    // Tulisan kecil sementara (misalnya saat kaktusnya ditolak), lalu kembali ke hitungan
+    function say(text) {
+        clearTimeout(helpTimer);
+        help.textContent = text;
+        helpTimer = setTimeout(() => {
+            helpTimer = null;
+            updateHelp();
+        }, 1800);
     }
 
-    // Lapisan baru bergeser bolak-balik dengan posisi pasnya tepat di tengah ayunan.
-    // Kecepatannya tetap (bukan waktu tempuh tetap), jadi lapisan yang sempit tidak ikut
-    // jadi lebih cepat. Setiap kali jatuh, lapisan itu diperlambat sedikit.
-    function spawn(k, keepHelp = false) {
-        const below = stack.at(-1);
-        const w = Math.min(TIER_W[k], below.w);
-        const target = below.x + (below.w - w) / 2;
-        const fromLeft = k % 2 === 1;
-        const [min, max] = [target - SWING, target + SWING];
-        const rec = { k, full: w, cut: 0, w, x: fromLeft ? min : max, y: tierY(k) };
-        const el = addLayer(rec);
-
-        gsap.set(el, { y: rec.y - 14 });
-        gsap.from(el, { autoAlpha: 0, duration: 0.25 });
-        const speed = TIER_SPEED[k] * Math.max(0.45, 0.78 ** retries);
-        const tween = gsap.to(el, { x: fromLeft ? max : min, duration: (2 * SWING) / speed, ease: 'none', yoyo: true, repeat: -1, paused: !inView });
-        mover = { rec, el, tween };
-        if (!keepHelp) help.textContent = `ketuk saat lapisannya pas · ${k}/${LAST_TIER}`;
-        setPhase('playing', `Taruh lapisan kue ke-${k}`);
-    }
-
-    function startGame() {
-        if (phase !== 'idle') return;
-        stats = { misses: 0, perfect: 0, mess: 0 };
-        retries = 0;
-        spawn(1);
-    }
-
-    const fall = (el, dir) =>
-        gsap.to(el, {
-            y: '+=120',
-            x: `+=${dir * 28}`,
-            rotation: dir * 40,
-            transformOrigin: '50% 50%',
-            autoAlpha: 0,
-            duration: 0.75,
-            ease: 'power2.in',
-            onComplete: () => el.remove(),
-        });
-
-    // Potongan yang menggantung dibuat jadi lapisan kecil sendiri, lalu dijatuhkan
-    function dropPiece(rec, x, from, width, dir) {
-        if (width < 1) return;
-        const piece = { k: rec.k, full: rec.full, cut: rec.cut + (from - x), w: width, x: from, y: rec.y - 14 };
-        fall(addLayer(piece, 'layer layer--piece'), dir);
+    function headOf(kind) {
+        const head = svgEl('g', { class: 'head' });
+        head.append(svgEl('use', { href: `#fl-${kind}` }));
+        return head;
     }
 
     function pop(text, x, y) {
-        const label = svgEl('text', { class: 'cake-pop', x, y });
+        const label = svgEl('text', { class: 'bq-pop', x, y });
         label.textContent = text;
-        art.append(label);
-        gsap.timeline({ onComplete: () => label.remove() })
-            .fromTo(label, { autoAlpha: 0, y: 4 }, { autoAlpha: 1, y: -6, duration: 0.25, ease: 'power2.out' })
-            .to(label, { autoAlpha: 0, y: -18, duration: 0.4, ease: 'power1.in' }, '+=0.6');
+        fly.append(label);
+        run(
+            gsap
+                .timeline({ onComplete: () => label.remove() })
+                .fromTo(label, { autoAlpha: 0, y: 4 }, { autoAlpha: 1, y: -6, duration: 0.25, ease: 'power2.out' })
+                .to(label, { autoAlpha: 0, y: -18, duration: 0.4, ease: 'power1.in' }, '+=0.5'),
+        );
     }
 
-    function drop() {
-        const { rec, el, tween } = mover;
-        mover = null;
-        tween.kill();
-        setPhase('busy');
+    // Satu tangkai: batang dari kepala bunga ke ikatan pita (dan sedikit lewat di bawahnya)
+    function placeFlower(kind, i, from) {
+        const slot = SLOTS[i];
+        const el = svgEl('g', { class: 'flower', 'data-kind': kind, transform: `translate(${slot.x} ${slot.y})` });
+        const dx = KNOT.x - slot.x;
+        const dy = KNOT.y - slot.y;
+        const grow = (Math.hypot(dx, dy) + 34) / Math.hypot(dx, dy);
+        const stem = svgEl('path', { class: 'stem', d: `M0 0L${(dx * grow).toFixed(1)} ${(dy * grow).toFixed(1)}`, pathLength: 1 });
+        const head = headOf(kind);
+        el.append(stem, head);
+        fly.append(el); // melayang di atas semuanya dulu, baru diselipkan ke tempatnya
+        gsap.set(head, { svgOrigin: '0 0' }); // titik putar di tengah kepala bunga (diatur selagi ukurannya normal)
 
-        const below = stack.at(-1);
-        const x = gsap.getProperty(el, 'x');
-        const left = Math.max(x, below.x);
-        const right = Math.min(x + rec.w, below.x + below.w);
+        const rec = { kind, el, landed: false };
+        placed[i] = rec;
+        flying++;
+        updateHelp();
 
-        if (right - left < MIN_OVERLAP) {
-            // Meleset jauh: lapisannya jatuh, lalu coba lagi
-            stats.misses++;
-            retries++;
-            fall(el, x < below.x ? -1 : 1);
-            help.textContent = retries > 1 ? 'jatuh, noob' : 'jatuh, noob';
-            seq = gsap.delayedCall(0.7, () => spawn(rec.k, true));
-            return;
-        }
+        const scale = KIND_SCALE[kind] * HEAD;
+        run(
+            gsap
+                .timeline()
+                .fromTo(
+                    head,
+                    { x: from.x - slot.x, y: from.y - slot.y, rotation: slot.rot - 50, scale: scale * 0.7 },
+                    { x: 0, y: 0, rotation: slot.rot, scale, duration: 0.5, ease: 'power3.out' },
+                )
+                .call(() => {
+                    slotEls[slot.depth].append(el);
+                    rec.landed = true;
+                    el.classList.add('is-set');
+                    flying--;
+                    if (count() === FULL && !flying) makeReady();
+                })
+                .fromTo(head, { scale: scale * 1.12 }, { scale, duration: 0.35, ease: 'back.out(3)', immediateRender: false })
+                .to(stem, { strokeDashoffset: 0, duration: 0.4, ease: 'power1.inOut' }, '<'),
+        );
+    }
 
-        retries = 0;
+    // Melepas bunga yang sudah masuk (ditarik ke atas, lalu hilang)
+    function pluck(el) {
+        const i = placed.findIndex((p) => p?.el === el);
+        if (i < 0 || !placed[i].landed) return;
+        placed[i] = null;
+        el.classList.remove('is-set');
+        if (phase === 'ready') unready();
+        updateHelp();
+        const head = $('.head', el);
+        run(
+            gsap
+                .timeline({ onComplete: () => el.remove() })
+                .to($('.stem', el), { strokeDashoffset: 1, duration: 0.25, ease: 'power1.in' }, 0)
+                .to(head, { y: -30, rotation: `+=${i % 2 ? 25 : -25}`, autoAlpha: 0, duration: 0.45, ease: 'power2.in' }, 0),
+        );
+    }
 
-        const offset = x + rec.w / 2 - (below.x + below.w / 2);
-        if (Math.abs(offset) <= PERFECT) {
-            rec.x = below.x + (below.w - rec.w) / 2;
-            stats.perfect++;
-            pop('pas!', rec.x + rec.w + 6, rec.y + 18);
-        } else {
-            dropPiece(rec, x, x, below.x - x, -1);
-            dropPiece(rec, x, below.x + below.w, x + rec.w - (below.x + below.w), 1);
-            stats.mess += rec.w - (right - left) + Math.abs(offset) / 2;
-            if (right - left < rec.w) {
-                rec.cut += left - x;
-                rec.w = right - left;
-                drawLayer(el, rec);
+    // Kaktusnya terbang ke buket, mental, lalu kembali ke tempatnya
+    function rejectCactus(from, ghost = null) {
+        cactusTries++;
+        say(CACTUS_LINES[Math.min(cactusTries, CACTUS_LINES.length) - 1]);
+        const back = centerOf($('.pick[data-kind="kaktus"] svg', tray));
+        const g = ghost ?? makeGhost('kaktus');
+        const hit = { x: 120, y: 120 };
+        run(
+            gsap
+                .timeline({ onComplete: () => g.remove() })
+                .fromTo(g, { x: from.x, y: from.y }, { x: hit.x, y: hit.y, duration: 0.32, ease: 'power2.in' })
+                .call(() => {
+                    pop('aw!', 196, 34);
+                    run(gsap.timeline().to(root, { keyframes: { rotation: [0, -3, 2.4, -1.2, 0] }, duration: 0.5, ease: 'none' }));
+                })
+                .to(g, { x: (hit.x + back.x) / 2 + 30, y: Math.min(hit.y, back.y) - 50, rotation: -150, duration: 0.32, ease: 'power1.out' })
+                .to(g, { x: back.x, y: back.y, rotation: -360, duration: 0.38, ease: 'power1.in' })
+                .to(g, { autoAlpha: 0, duration: 0.15 }),
+        );
+    }
+
+    function makeGhost(kind) {
+        const g = svgEl('g', { class: 'ghost' });
+        g.append(svgEl('use', { href: `#fl-${kind}` }));
+        fly.append(g);
+        gsap.set(g, { svgOrigin: '0 0' });
+        gsap.set(g, { scale: KIND_SCALE[kind] * HEAD });
+        return g;
+    }
+
+    function nearestFree(pt) {
+        let best = -1;
+        let bestDist = Infinity;
+        SLOTS.forEach((slot, i) => {
+            const dist = Math.hypot(slot.x - pt.x, slot.y - pt.y);
+            if (!placed[i] && dist < bestDist) [best, bestDist] = [i, dist];
+        });
+        return best;
+    }
+
+    function choose(kind, from, ghost = null) {
+        if (phase !== 'arranging') return ghost?.remove();
+        if (kind === 'kaktus') return rejectCactus(from, ghost);
+        ghost?.remove();
+        if (count() >= FULL) return;
+        placeFlower(kind, ghost ? nearestFree(from) : placed.findIndex((p) => !p), from);
+    }
+
+    // Menggeser bunga dari pilihan ke buket (mouse maupun jari)
+    function startDrag(e, pick) {
+        if (e.button !== 0 || !e.isPrimary || phase !== 'arranging') return;
+        const kind = pick.dataset.kind;
+        const start = { x: e.clientX, y: e.clientY };
+        let ghost = null;
+        pick.setPointerCapture(e.pointerId);
+
+        const move = (ev) => {
+            if (!ghost) {
+                if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 8) return;
+                if (phase !== 'arranging' || (kind !== 'kaktus' && count() >= FULL)) return;
+                ghost = makeGhost(kind);
+                pick.classList.add('is-dragging');
             }
-            rec.x = left;
-        }
+            const p = toSvg(ev.clientX, ev.clientY);
+            gsap.set(ghost, { x: p.x, y: p.y - 8 });
+        };
 
-        stack.push(rec);
-        gsap.set(el, { x: rec.x });
-        seq = gsap
-            .timeline()
-            .to(el, { y: rec.y, duration: 0.14, ease: 'power2.in' })
-            .fromTo(el, { scaleY: 0.86, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.35, ease: 'back.out(3)' })
-            .call(() => (rec.k < LAST_TIER ? spawn(rec.k + 1) : finish()), null, '-=0.15');
+        const end = (ev) => {
+            pick.removeEventListener('pointermove', move);
+            pick.removeEventListener('pointerup', end);
+            pick.removeEventListener('pointercancel', end);
+            if (!ghost) return;
+            pick.classList.remove('is-dragging');
+            // Klik yang menyusul setelah melepas jari jangan dihitung sebagai ketukan
+            suppressClick = true;
+            setTimeout(() => (suppressClick = false), 0);
+
+            const box = art.getBoundingClientRect();
+            const over = ev.type === 'pointerup' && ev.clientX > box.left - 16 && ev.clientX < box.right + 16 && ev.clientY > box.top - 16 && ev.clientY < box.bottom + 16;
+            const at = { x: gsap.getProperty(ghost, 'x'), y: gsap.getProperty(ghost, 'y') };
+            if (over) return choose(kind, at, ghost);
+            // Dilepas di luar buket: bunganya kembali ke tempatnya
+            const back = centerOf($('svg', pick));
+            const g = ghost;
+            run(gsap.timeline({ onComplete: () => g.remove() }).to(g, { x: back.x, y: back.y, autoAlpha: 0, duration: 0.35, ease: 'power2.inOut' }));
+        };
+
+        pick.addEventListener('pointermove', move);
+        pick.addEventListener('pointerup', end);
+        pick.addEventListener('pointercancel', end);
     }
 
-    function verdict() {
-        if (stats.perfect === LAST_TIER) return 'hoki';
-        if (stats.mess <= 16 && !stats.misses) return 'anjay rapi';
-        if (stats.mess <= 52) return 'okela okelaa';
-        return 'agak miring, tapi oke';
+    // Pita yang belum diikat bergoyang pelan, mengajak diketuk
+    function startPulse() {
+        if (reduceMotion) return;
+        pulse = gsap.to(loose, { keyframes: { rotation: [0, -6, 4, 0] }, duration: 1.1, ease: 'sine.inOut', repeat: -1, repeatDelay: 0.6 });
+        if (!inView) pulse.pause();
     }
 
-    // Kue jadi: lilin ditancapkan di lapisan paling atas, lalu menyala
-    function finish() {
-        const top = stack.at(-1);
-        const result = verdict();
-        gsap.set(candle, { x: top.x + top.w / 2 - 120 });
-        seq = gsap
+    function stopPulse() {
+        pulse?.kill();
+        pulse = null;
+        gsap.set(loose, { rotation: 0 });
+    }
+
+    function makeReady() {
+        setPhase('ready');
+        title.textContent = 'tinggal diikat';
+        updateHelp();
+        run(
+            gsap
+                .timeline()
+                .to(tray, { autoAlpha: 0, y: 6, duration: 0.25, ease: 'power1.in' })
+                .fromTo(hint, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'power2.out', immediateRender: false }),
+        );
+        startPulse();
+    }
+
+    function unready() {
+        setPhase('arranging');
+        title.textContent = START_TITLE;
+        stopPulse();
+        run(gsap.timeline().to(hint, { autoAlpha: 0, duration: 0.2 }).to(tray, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' }));
+    }
+
+    function tie() {
+        setPhase('tying');
+        stopPulse();
+        const result = bouquetVerdict(placed.map((p) => p.kind), cactusTries);
+        const tl = gsap
             .timeline()
-            .fromTo(candle, { autoAlpha: 0, y: -46 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: 'bounce.out' })
-            .fromTo(flame, { scale: 0 }, { scale: 1, transformOrigin: '50% 100%', duration: 0.4, ease: 'back.out(2.5)' }, '+=0.1')
-            .fromTo(glow, { opacity: 0 }, { opacity: 1, duration: 0.5 }, '<')
-            .to([title, help], { autoAlpha: 0, duration: 0.25 }, '<')
+            .to(hint, { autoAlpha: 0, duration: 0.3 }, 0)
+            .to(loose, { autoAlpha: 0, y: -12, duration: 0.3, ease: 'power1.in' }, 0)
+            .set(bow, { autoAlpha: 1 }, 0.15)
+            .fromTo(band, { scaleX: 0 }, { scaleX: 1, duration: 0.25, ease: 'power2.out' }, 0.15)
+            .fromTo(loopL, { scale: 0 }, { scale: 1, duration: 0.5, ease: 'back.out(2.4)' }, 0.3)
+            .fromTo(loopR, { scale: 0 }, { scale: 1, duration: 0.5, ease: 'back.out(2.4)' }, 0.38)
+            .fromTo([tailL, tailR], { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power2.out', stagger: 0.06 }, 0.45)
+            .fromTo(knot, { scale: 0 }, { scale: 1, duration: 0.3, ease: 'back.out(3)' }, 0.5)
+            .to(root, { y: -7, duration: 0.18, ease: 'power2.out' }, 0.75)
+            .to(root, { y: 0, duration: 0.5, ease: 'bounce.out' }, '>')
+            .fromTo(tag, { autoAlpha: 0, rotation: 55 }, { autoAlpha: 1, rotation: 0, duration: 1.3, ease: 'elastic.out(1, 0.4)' }, 0.85)
+            .fromTo(sparkles, { autoAlpha: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3, ease: 'power1.out', stagger: 0.1, immediateRender: false }, 0.95)
+            .to(sparkles, { autoAlpha: 0, duration: 0.5, stagger: 0.1 }, 1.9)
+            .to([title, help], { autoAlpha: 0, duration: 0.25 }, 0.9)
             .call(() => {
                 title.textContent = result;
                 title.classList.add('is-result');
-            })
-            .fromTo(title, { autoAlpha: 1, clipPath: TITLE_HIDDEN }, { clipPath: TITLE_SHOWN, duration: 0.8, ease: 'power1.inOut' })
-            .to(hint, { autoAlpha: 1, duration: 0.4 }, '-=0.2')
+            }, null, 1.2)
+            .fromTo(title, { autoAlpha: 1, clipPath: TITLE_HIDDEN }, { clipPath: TITLE_SHOWN, duration: 0.8, ease: 'power1.inOut', immediateRender: false }, 1.2)
+            .to(words, { clipPath: 'inset(-20% 0% -20% 0%)', duration: 1.4, ease: 'power1.inOut' }, 1.6)
             .call(() => {
-                setPhase('built', 'Tiup lilinnya');
-                startFlicker();
-            });
+                setPhase('tied');
+                if (revealed) return;
+                revealed = true;
+                links.classList.add('is-shown');
+                gsap.to(links, { opacity: 1, duration: reduceMotion ? 0 : 0.6 });
+            }, null, 2.7);
+        run(tl);
     }
 
-    // Untuk yang memilih gerakan minimal: kuenya langsung jadi, tanpa permainan
-    function buildInstantly() {
-        for (let k = 1; k <= LAST_TIER; k++) {
-            const w = TIER_W[k];
-            const rec = { k, full: w, cut: 0, w, x: (240 - w) / 2, y: tierY(k) };
-            addLayer(rec);
-            stack.push(rec);
+    // Setelah diikat: ketuk buketnya, dia bergoyang dan beberapa hati kecil terbang
+    function sway() {
+        if (reduceMotion) return;
+        gsap.fromTo(root, { rotation: 0 }, { keyframes: { rotation: [0, -5, 4, -2, 0] }, duration: 1.1, ease: 'sine.inOut', overwrite: 'auto' });
+        for (let i = 0; i < 3; i++) {
+            const heart = svgEl('use', { href: '#heart-shape', class: 'bq-heart', width: 100, height: 100 });
+            fly.append(heart);
+            const x = gsap.utils.random(60, 170);
+            gsap.timeline({ delay: i * 0.12, onComplete: () => heart.remove() })
+                .fromTo(heart, { x, y: gsap.utils.random(70, 110), scale: 0.12, autoAlpha: 0, rotation: gsap.utils.random(-20, 20) }, { y: '-=50', x: `+=${gsap.utils.random(-14, 14)}`, autoAlpha: 1, duration: 0.9, ease: 'power1.out' })
+                .to(heart, { autoAlpha: 0, duration: 0.3 }, '-=0.3');
         }
-        gsap.set([title, help], { autoAlpha: 0 });
-        gsap.set([candle, hint], { autoAlpha: 1 });
-        $$('#replay-game, #replay-game + span').forEach((el) => (el.hidden = true));
-        setPhase('built', 'Tiup lilinnya');
     }
 
     function restart() {
-        seq?.kill();
-        mover?.tween.kill();
-        mover = null;
-        flicker.forEach((t) => t.kill());
-        flicker = [];
-        gsap.killTweensOf([candle, flame, glow, smoke, title, help, hint]);
-        gsap.set(candle, { autoAlpha: 0 });
-        gsap.set(smoke, { opacity: 0, strokeDashoffset: 1, y: 0 });
-        gsap.set(hint, { autoAlpha: 0 });
+        live.forEach((t) => t.kill());
+        live.clear();
+        stopPulse();
+        clearTimeout(helpTimer);
+        helpTimer = null;
+        gsap.killTweensOf([root, tray, hint, title, help, words, loose, tag, ...picks, ...sparkles, ...$$('*', bow)]);
+        placed.fill(null);
+        flying = 0;
+        cactusTries = 0;
+        slotEls.forEach((slot) => slot.replaceChildren());
+        fly.replaceChildren();
+        picks.forEach((pick) => pick.classList.remove('is-dragging'));
+        gsap.set(root, { rotation: 0, y: 0 });
+        gsap.set([bow, tag, hint], { autoAlpha: 0 });
+        gsap.set(sparkles, { autoAlpha: 0, strokeDashoffset: 1 });
+        gsap.set(loose, { autoAlpha: 1, y: 0 });
+        gsap.set(tray, { autoAlpha: 1, y: 0 });
+        gsap.set(words, { clipPath: 'inset(-20% 100% -20% 0%)' });
         gsap.set([title, help], { autoAlpha: 1, clipPath: 'none' });
-        title.textContent = 'susun kuenya dulu';
+        title.textContent = START_TITLE;
         title.classList.remove('is-result');
-        cake.setAttribute('aria-pressed', 'false');
-        resetStack();
-        setPhase('idle');
-        startGame();
+        setPhase('arranging');
+        updateHelp();
+        invite();
     }
 
-    const startFlicker = () => {
+    // Bunga-bunga di bawah meloncat kecil satu per satu, tanda bisa diketuk
+    function invite(delay = 0) {
         if (reduceMotion) return;
-        flicker = [
-            gsap.to(flame, {
-                scaleY: 'random(0.9, 1.1)',
-                scaleX: 'random(0.94, 1.05)',
-                rotation: 'random(-4, 4)',
-                transformOrigin: '50% 100%',
-                duration: 'random(0.1, 0.2)',
-                ease: 'sine.inOut',
-                repeat: -1,
-                repeatRefresh: true,
-            }),
-            gsap.to(glow, { opacity: 0.6, duration: 0.8, ease: 'sine.inOut', yoyo: true, repeat: -1 }),
-        ];
-        if (!inView) flicker.forEach((t) => t.pause());
-    };
+        gsap.to(picks, { keyframes: { y: [0, -7, 0] }, duration: 0.5, ease: 'power1.inOut', stagger: 0.07, delay, overwrite: 'auto' });
+    }
 
-    // Lapisan yang bergeser & api lilin berhenti saat kartunya tidak terlihat
+    // Pita bergoyang hanya saat kartunya terlihat
     const watch = ScrollTrigger.create({
         trigger: '.card',
         start: 'top bottom',
         end: 'bottom top',
         onToggle: ({ isActive }) => {
             inView = isActive;
-            mover?.tween.paused(!isActive);
-            flicker.forEach((t) => t.paused(!isActive));
+            pulse?.paused(!isActive);
         },
     });
     inView = watch.isActive;
+    ScrollTrigger.create({ trigger: '.card', start: 'top 65%', once: true, onEnter: () => invite(0.6) });
 
-    const blowOut = () => {
-        setPhase('blown', 'Nyalakan lilinnya lagi');
-        cake.setAttribute('aria-pressed', 'true');
-        flicker.forEach((t) => t.kill());
-        flicker = [];
+    picks.forEach((pick) => {
+        pick.addEventListener('pointerdown', (e) => startDrag(e, pick));
+        pick.addEventListener('click', () => {
+            if (suppressClick) return;
+            choose(pick.dataset.kind, centerOf($('svg', pick)));
+        });
+    });
 
-        gsap.timeline()
-            .to(flame, { scaleY: 0, scaleX: 0.4, transformOrigin: '50% 100%', duration: 0.22, ease: 'power2.in' }, 0)
-            .to(glow, { opacity: 0, duration: 0.3 }, 0)
-            .fromTo(smoke, { strokeDashoffset: 1, opacity: 0.8, y: 0 }, { strokeDashoffset: 0, duration: 0.9, ease: 'power1.out' }, 0.12)
-            .to(smoke, { opacity: 0, y: -14, duration: 1.1, ease: 'power1.in' }, 0.6)
-            .to(hint, { autoAlpha: 0, duration: 0.4 }, 0.5);
-
-        if (!revealed) {
-            revealed = true;
-            gsap.timeline({ delay: 0.5 })
-                .to(words, { clipPath: 'inset(-20% 0% -20% 0%)', duration: 1.4, ease: 'power1.inOut' }, 0.2)
-                .to(links, { opacity: 1, duration: 0.6, onStart: () => links.classList.add('is-shown') }, 1.5);
-        }
-    };
-
-    const relight = () => {
-        setPhase('built', 'Tiup lilinnya');
-        cake.setAttribute('aria-pressed', 'false');
-        gsap.to(flame, { scaleY: 1, scaleX: 1, transformOrigin: '50% 100%', duration: 0.35, ease: 'back.out(2)', onComplete: startFlicker });
-        gsap.to(glow, { opacity: 1, duration: 0.4 });
-    };
-
-    // Titik putar api di pangkalnya. Diatur sekarang, selagi ukurannya masih normal: kalau baru
-    // diatur saat skalanya 0, GSAP menggeser posisinya untuk "mengimbangi" dan apinya jadi melayang.
-    gsap.set(flame, { transformOrigin: '50% 100%' });
-
-    resetStack();
-    if (reduceMotion) buildInstantly();
-    else {
-        // Permainan dimulai sendiri begitu kartunya kelihatan
-        ScrollTrigger.create({ trigger: '.card', start: 'top 65%', once: true, onEnter: () => gsap.delayedCall(0.5, startGame) });
-    }
-
-    // Satu tombol untuk semuanya: mulai, taruh lapisan, tiup, nyalakan lagi.
-    // Pakai "click" (bukan pointerdown) supaya menggeser layar di HP tidak ikut menjatuhkan lapisan.
-    cake.addEventListener('click', () => {
-        if (phase === 'idle') startGame();
-        else if (phase === 'playing') drop();
-        else if (phase === 'built') blowOut();
-        else if (phase === 'blown') relight();
+    // Satu tempat untuk semua ketukan di buket: melepas bunga, mengikat pita, menggoyangkan buket.
+    // Tombol pita yang tak terlihat ikut ke sini (klik-nya diteruskan ke atas).
+    stage.addEventListener('click', (e) => {
+        const flower = e.target.closest('.flower.is-set');
+        if (flower && (phase === 'arranging' || phase === 'ready')) pluck(flower);
+        else if (phase === 'ready') tie();
+        else if (phase === 'tied') sway();
     });
     $('#replay-game').addEventListener('click', restart);
-    press(cake, () => {
-        animate(cake, { y: 2 }, SOFT);
-        return () => animate(cake, { y: 0 }, SOFT);
-    });
+
+    // Titik putar tiap bagian, diatur sekarang selagi ukurannya normal: kalau baru diatur saat
+    // skalanya 0, GSAP menggeser posisinya untuk "mengimbangi" dan bagiannya jadi melenceng.
+    gsap.set(root, { svgOrigin: '120 244' }); // buket dipegang di bagian batangnya
+    gsap.set(loose, { svgOrigin: '108 236' });
+    gsap.set([band, loopL, loopR, knot], { svgOrigin: KNOT_ORIGIN });
+    gsap.set([tailL, tailR], { svgOrigin: '120 212' });
+    gsap.set(tag, { svgOrigin: '124 213' });
+    setPhase('arranging');
+    updateHelp();
 }
 
 /* --------------------------------------------------------------------------
